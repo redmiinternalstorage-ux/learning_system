@@ -24,7 +24,7 @@ function toIST(dateVal) {
 // ── Main Entry Point ───────────────────────────────────────────────────
 function doGet(e) {
   try {
-    const params = e.parameter || {};
+    const params = (e && e.parameter) ? e.parameter : {};
     const job    = params.job || 'sheet';
 
     if (job === 'mail')         return handleSendMail(params);
@@ -36,12 +36,35 @@ function doGet(e) {
     return handleSheet(params);
 
   } catch (err) {
-    return jsonResponse({ success: false, error: err.message });
+    return jsonResponse({ success: false, error: err.message, stack: err.stack });
   }
 }
 
 function doPost(e) {
-  return doGet(e);
+  try {
+    // Support both GET params and POST body
+    let params = {};
+    if (e && e.parameter) {
+      params = e.parameter;
+    }
+    if (e && e.postData && e.postData.contents) {
+      try {
+        const body = JSON.parse(e.postData.contents);
+        params = Object.assign({}, params, body);
+      } catch(pe) {}
+    }
+
+    const job = params.job || 'sheet';
+
+    if (job === 'mail')         return handleSendMail(params);
+    if (job === 'read_inbox')   return handleReadInbox(params);
+    if (job === 'reply_mail')   return handleReplyMail(params);
+    if (job === 'mark_read')    return handleMarkRead(params);
+
+    return handleSheet(params);
+  } catch (err) {
+    return jsonResponse({ success: false, error: err.message });
+  }
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -162,12 +185,15 @@ function handleDeleteRow(ss, sheetName, params) {
 //  MAIL SEND HANDLER
 // ══════════════════════════════════════════════════════════════════════
 function handleSendMail(params) {
+  if (!params || typeof params !== 'object') {
+    return jsonResponse({ success: false, error: 'No params received' });
+  }
   const to       = params.to       || '';
   const subject  = params.subject  || '(No Subject)';
   const html     = params.html     || '';
   const fromName = params.from_name || 'Learning Curve';
 
-  if (!to) return jsonResponse({ success: false, error: 'No recipient' });
+  if (!to) return jsonResponse({ success: false, error: 'No recipient email provided' });
 
   try {
     GmailApp.sendEmail(to, subject, '', {
