@@ -154,6 +154,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/mail-compose',  [\App\Http\Controllers\AdminMailController::class, 'compose'])->name('mail-compose');
     Route::post('/mail-compose', [\App\Http\Controllers\AdminMailController::class, 'send'])->name('mail-send');
 
+    // Mail Inbox (Received mails from Gmail)
+    Route::get('/inbox',                                   [\App\Http\Controllers\AdminInboxController::class, 'index'])->name('inbox');
+    Route::get('/inbox/{threadId}',                        [\App\Http\Controllers\AdminInboxController::class, 'show'])->name('inbox.show');
+    Route::post('/inbox/{threadId}/reply',                 [\App\Http\Controllers\AdminInboxController::class, 'reply'])->name('inbox.reply');
+    Route::post('/inbox/mark-read',                        [\App\Http\Controllers\AdminInboxController::class, 'markRead'])->name('inbox.mark-read');
+
     // Enrollments
     Route::get('/enrollments',               [\App\Http\Controllers\AdminEnrollmentController::class, 'index'])->name('enrollments');
     Route::post('/enrollments',              [\App\Http\Controllers\AdminEnrollmentController::class, 'enroll'])->name('enrollments.store');
