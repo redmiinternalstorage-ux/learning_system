@@ -43,8 +43,6 @@ class GoogleSheetHelper
         }
     }
 
-    // ── Bulk load one sheet (clear + reload) ───────────────────
-    public static function bulkLoad(string $sheet, array $rows): void
     // ── Bulk load one sheet (clear + reload) — uses POST to avoid URL length limits ──
     public static function bulkLoad(string $sheet, array $rows): void
     {
