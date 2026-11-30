@@ -23,7 +23,7 @@ class GoogleSheetHelper
         try {
             $data['sheet']  = $sheet;
             $data['action'] = $action;
-            Http::timeout(10)->withoutRedirecting()->get(self::WEBHOOK_URL, $data);
+            Http::timeout(10)->withoutRedirecting()->post(self::WEBHOOK_URL, $data);
         } catch (\Throwable $e) {
             Log::warning("Sheet sync [{$sheet}] failed: " . $e->getMessage());
         }
@@ -33,7 +33,7 @@ class GoogleSheetHelper
     public static function delete(string $sheet, int $id): void
     {
         try {
-            Http::timeout(10)->withoutRedirecting()->get(self::WEBHOOK_URL, [
+            Http::timeout(10)->withoutRedirecting()->post(self::WEBHOOK_URL, [
                 'sheet'  => $sheet,
                 'action' => 'delete',
                 'id'     => $id,
@@ -45,16 +45,32 @@ class GoogleSheetHelper
 
     // ── Bulk load one sheet (clear + reload) ───────────────────
     public static function bulkLoad(string $sheet, array $rows): void
+    // ── Bulk load one sheet (clear + reload) — uses POST to avoid URL length limits ──
+    public static function bulkLoad(string $sheet, array $rows): void
     {
         try {
-            $chunks = array_chunk($rows, 50);
-            foreach ($chunks as $chunk) {
-                Http::timeout(30)->withoutRedirecting()->get(self::WEBHOOK_URL, [
+            if (empty($rows)) {
+                // Just clear the sheet
+                Http::timeout(15)->withoutRedirecting()->post(self::WEBHOOK_URL, [
+                    'sheet'  => $sheet,
+                    'action' => 'clear_and_load',
+                    'rows'   => '[]',
+                ]);
+                return;
+            }
+
+            // Chunk to avoid memory/timeout issues — 100 rows per request
+            $chunks = array_chunk($rows, 100);
+            foreach ($chunks as $i => $chunk) {
+                Http::timeout(30)->withoutRedirecting()->post(self::WEBHOOK_URL, [
                     'sheet'  => $sheet,
                     'action' => 'clear_and_load',
                     'rows'   => json_encode($chunk),
                 ]);
-                if (count($chunks) > 1) usleep(300000);
+                // Small delay between chunks to avoid rate limiting
+                if (count($chunks) > 1 && $i < count($chunks) - 1) {
+                    usleep(500000); // 0.5s
+                }
             }
         } catch (\Throwable $e) {
             Log::warning("Sheet bulk [{$sheet}] failed: " . $e->getMessage());
