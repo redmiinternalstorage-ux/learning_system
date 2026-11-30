@@ -256,16 +256,34 @@ function sendMail(params) {
 
 // Test function — run this from the editor to verify deployment works
 function testScript() {
-  Logger.log('Script is working! Version 3.0');
-  Logger.log('Spreadsheet ID: ' + SS_ID);
+  Logger.log('=== Learning Curve Apps Script v3.0 ===');
+  Logger.log('SS_ID: ' + SS_ID);
+
   try {
     var ss = SpreadsheetApp.openById(SS_ID);
-    Logger.log('Sheet connected: ' + ss.getName());
-    Logger.log('All sheets: ' + ss.getSheets().map(function(s){ return s.getName(); }).join(', '));
+    Logger.log('Sheet OK: ' + ss.getName());
+
+    // Test: create a test sheet and write data
+    var testSheet = getOrCreate(ss, 'Test - Connection');
+    testSheet.clearContents();
+    testSheet.getRange(1, 1, 1, 3).setValues([['Test', 'Time', 'Status']]);
+    testSheet.getRange(2, 1, 1, 3).setValues([['Connection Test', toIST(new Date().toISOString()), 'SUCCESS']]);
+    Logger.log('Test sheet written successfully!');
+
+    // List all sheets
+    var sheets = ss.getSheets().map(function(s){ return s.getName(); });
+    Logger.log('All sheets: ' + sheets.join(', '));
+
   } catch(e) {
-    Logger.log('Sheet error: ' + e.message);
+    Logger.log('ERROR: ' + e.message);
   }
-  Logger.log('Test complete — deploy as Web App and use via HTTP requests.');
+}
+
+// Run this to test if doPost/doGet work from web
+function testWebRequest() {
+  var mockE = { parameter: { sheet: 'Test - Web', action: 'sync', id: '1', name: 'Test User', email: 'test@test.com' } };
+  var result = handleRequest(mockE);
+  Logger.log('Web test result: ' + result.getContent());
 }
 
 function readInbox(params) {
