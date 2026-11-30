@@ -496,7 +496,7 @@ class AdminController extends Controller
      */
     public function sheetLink()
     {
-        return redirect('https://docs.google.com/spreadsheets/d/1eq9DYSqALCdFbAnFr4b5nbWL_CMo0GhXvChXAZjmJRA/edit');
+        return redirect('https://docs.google.com/spreadsheets/d/1ciY9HXAqaJZYLmsn2Fw-TPfkt626mA-XXgH4fI-JPlM/edit');
     }
 
     /**
