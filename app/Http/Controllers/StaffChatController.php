@@ -74,7 +74,18 @@ class StaffChatController extends Controller
             })->orderBy('created_at', 'asc')->get();
         }
 
-        return view('admin.staff-chat.index', compact('teamMembers', 'activeUser', 'messages'));
+        // Determine appropriate view based on user role for premium UI
+        $role = $currentUser->role;
+        if ($role === 'admin') {
+            $view = 'admin.staff-chat.index';
+        } elseif ($role === 'staff') {
+            $view = 'staff.team-chat.index';
+        } elseif ($role === 'finance') {
+            $view = 'finance.team-chat.index';
+        } else {
+            $view = 'admin.staff-chat.index'; // fallback
+        }
+        return view($view, compact('teamMembers', 'activeUser', 'messages'));
     }
 
     /**
