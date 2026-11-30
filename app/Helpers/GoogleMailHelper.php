@@ -43,7 +43,7 @@ class GoogleMailHelper
 
             $response = Http::timeout(20)
                 ->withoutRedirecting()
-                ->get(self::WEBHOOK_URL, [
+                ->post(self::WEBHOOK_URL, [
                     'job'       => 'mail',
                     'to'        => $to,
                     'subject'   => $subject,
