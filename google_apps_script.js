@@ -19,6 +19,30 @@
 var SS_ID    = '1ciY9HXAqaJZYLmsn2Fw-TPfkt626mA-XXgH4fI-JPlM';
 var TIMEZONE = 'Asia/Kolkata';
 
+/**
+ * IMPORTANT: Run this function ONCE from the editor to authorize Gmail + Sheets.
+ * It will show the permission dialog automatically.
+ */
+function authorizeAll() {
+  // This forces Gmail permission dialog to appear
+  try {
+    var threads = GmailApp.getInboxThreads(0, 1);
+    Logger.log('Gmail OK — found ' + threads.length + ' thread(s)');
+  } catch(e) {
+    Logger.log('Gmail error: ' + e.message);
+  }
+
+  // This forces Sheets permission
+  try {
+    var ss = SpreadsheetApp.openById(SS_ID);
+    Logger.log('Sheets OK — ' + ss.getName());
+  } catch(e) {
+    Logger.log('Sheets error: ' + e.message);
+  }
+
+  Logger.log('Authorization complete! Now deploy as Web App.');
+}
+
 // ── Entry Points ───────────────────────────────────────────────────
 function doGet(e) {
   return handleRequest(e);
