@@ -3,37 +3,72 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class AdminInboxController extends Controller
 {
     const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxRrifB6cv0kz4kgfpy5dSPoiJ7S7yMSfCgPgIO5XQ8gHQCOgaXONMM7sfthuzG7bkx/exec';
 
-    /** Call Apps Script — follows redirects, returns parsed JSON or null */
+    /**
+     * Call Apps Script using raw cURL — most reliable for redirect handling
+     */
     private function callScript(array $params, int $timeout = 25): ?array
     {
         try {
-            // Apps Script redirects GET to actual URL — must follow redirects
-            $response = Http::timeout($timeout)
-                ->withOptions(['allow_redirects' => true])
-                ->get(self::WEBHOOK_URL, $params);
+            $url = self::WEBHOOK_URL . '?' . http_build_query($params);
 
-            $body = $response->body();
+            $ch = curl_init();
+            curl_setopt_array($ch, [
+                CURLOPT_URL            => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,  // Follow 302 redirects
+                CURLOPT_MAXREDIRS      => 5,
+                CURLOPT_TIMEOUT        => $timeout,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => false,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0 Laravel/LearningCurve',
+                CURLOPT_HTTPHEADER     => [
+                    'Accept: application/json',
+                    'Content-Type: application/json',
+                ],
+            ]);
 
-            // Strip any HTML wrapper Google sometimes adds
-            if (strpos($body, '{') !== false) {
-                $json = substr($body, strpos($body, '{'));
-                $endPos = strrpos($json, '}');
-                if ($endPos !== false) {
-                    $json = substr($json, 0, $endPos + 1);
-                }
-                return json_decode($json, true);
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $error    = curl_error($ch);
+            curl_close($ch);
+
+            if ($error) {
+                Log::warning("Inbox cURL error: " . $error);
+                return null;
             }
 
-            return $response->json();
+            if (!$response) {
+                Log::warning("Inbox empty response (HTTP {$httpCode})");
+                return null;
+            }
+
+            // Extract JSON from response (strip any HTML wrapper)
+            $json = $response;
+            $start = strpos($response, '{');
+            if ($start !== false) {
+                $end = strrpos($response, '}');
+                if ($end !== false) {
+                    $json = substr($response, $start, $end - $start + 1);
+                }
+            }
+
+            $data = json_decode($json, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                Log::warning("Inbox JSON parse error. Raw: " . substr($response, 0, 300));
+                return ['success' => false, 'error' => 'JSON parse error. Raw response: ' . substr($response, 0, 200)];
+            }
+
+            return $data;
+
         } catch (\Throwable $e) {
-            Log::warning("Apps Script call failed: " . $e->getMessage());
+            Log::warning("Inbox callScript exception: " . $e->getMessage());
             return null;
         }
     }
@@ -56,9 +91,8 @@ class AdminInboxController extends Controller
             $query = $request->get('search');
         }
 
-        $mails       = [];
-        $error       = null;
-        $rawResponse = null;
+        $mails = [];
+        $error = null;
 
         $data = $this->callScript([
             'job'   => 'read_inbox',
@@ -67,9 +101,9 @@ class AdminInboxController extends Controller
         ]);
 
         if ($data === null) {
-            $error = 'Could not connect to Google Apps Script. Please check the deployment URL and permissions.';
+            $error = 'Connection failed. Apps Script did not respond.';
         } elseif (!($data['success'] ?? false)) {
-            $error = $data['error'] ?? 'Apps Script returned an error. Make sure Gmail access is authorized.';
+            $error = $data['error'] ?? 'Apps Script error — check deployment and permissions.';
         } else {
             $mails = $data['mails'] ?? [];
         }
@@ -84,7 +118,6 @@ class AdminInboxController extends Controller
     {
         $mail = null;
 
-        // Fetch all recent mails and find by thread_id
         $data = $this->callScript([
             'job'   => 'read_inbox',
             'query' => 'in:anywhere',
@@ -95,7 +128,6 @@ class AdminInboxController extends Controller
             $mail = collect($data['mails'] ?? [])->firstWhere('thread_id', $threadId);
         }
 
-        // Auto mark as read
         if ($mail && ($mail['is_unread'] ?? false)) {
             $this->callScript(['job' => 'mark_read', 'thread_id' => $threadId], 10);
         }
@@ -108,17 +140,13 @@ class AdminInboxController extends Controller
     {
         $request->validate(['body' => 'required|string|min:1|max:5000']);
 
-        $bodyText = $request->body;
-        $html = "
-        <div style='font-family:sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#1e293b;'>
-            <div style='background:#f0fdf4;border-left:4px solid #059669;padding:12px 16px;border-radius:8px;margin-bottom:16px;'>
-                <strong style='color:#065f46;font-size:12px;'>Learning Curve — Reply</strong>
-            </div>
-            <div style='font-size:14px;line-height:1.7;white-space:pre-wrap;'>" . htmlspecialchars($bodyText) . "</div>
-            <div style='margin-top:20px;padding-top:12px;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:11px;'>
-                Learning Curve Team • noreplychatzone@gmail.com
-            </div>
-        </div>";
+        $html = "<div style='font-family:sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#1e293b;'>"
+              . "<div style='background:#f0fdf4;border-left:4px solid #059669;padding:12px;border-radius:8px;margin-bottom:16px;'>"
+              . "<strong style='color:#065f46;font-size:12px;'>Learning Curve — Reply</strong>"
+              . "</div>"
+              . "<div style='font-size:14px;line-height:1.7;white-space:pre-wrap;'>" . htmlspecialchars($request->body) . "</div>"
+              . "<div style='margin-top:20px;padding-top:12px;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:11px;'>"
+              . "Learning Curve Team</div></div>";
 
         $data = $this->callScript([
             'job'       => 'reply_mail',
@@ -128,10 +156,10 @@ class AdminInboxController extends Controller
         ], 25);
 
         if (is_array($data) && ($data['success'] ?? false)) {
-            return back()->with('success', '✅ Reply sent successfully!');
+            return back()->with('success', '✅ Reply sent!');
         }
 
-        $errMsg = is_array($data) ? ($data['error'] ?? 'Unknown error') : 'No response from Apps Script';
+        $errMsg = is_array($data) ? ($data['error'] ?? 'Unknown') : 'No response';
         return back()->with('error', 'Reply failed: ' . $errMsg);
     }
 
