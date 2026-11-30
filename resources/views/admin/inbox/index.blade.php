@@ -66,7 +66,13 @@
         <div>
             <p class="font-bold">Could not load inbox</p>
             <p class="text-xs mt-1">{{ $error }}</p>
-            <p class="text-xs mt-2 text-rose-500">Make sure Google Apps Script is deployed and has Gmail access.</p>
+            <div class="mt-3 p-3 rounded-xl bg-rose-100 text-xs text-rose-800 space-y-1">
+                <p class="font-bold">To fix this:</p>
+                <p>1. Open Google Apps Script editor</p>
+                <p>2. Run the <strong>testScript</strong> function once (this triggers Gmail permission)</p>
+                <p>3. Click "Review Permissions" → Allow Gmail access</p>
+                <p>4. Redeploy as Web App (New Version)</p>
+            </div>
         </div>
     </div>
     @endif
