@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 
 class AdminInboxController extends Controller
 {
-    const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbx952ULCq-VY0Hrjce63Ad03U3UXk7EvJTvZooecH_Kebxbp8g3Upqg-_tkOhQtLkSI5g/exec';
+    const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzf1ld2_D6lTBvvfeSqj8J0oKMZuOIZrnC-jozt9WsgvrC9mb_21id89sjFKt-aC7T0/exec';
 
     /**
      * Show inbox dashboard
