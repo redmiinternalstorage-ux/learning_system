@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  */
 class GoogleSheetHelper
 {
-    const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbw6NJCSuJKD5E9b__hUpE4tnrKCO2EclR66WSe54JGS0DVwrKs1mOnZndgh-bUWqe2B/exec';
+    const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwjH_8CdS5_3RZVJvXmPiQUs_WDBZSNPJqr77HHifBEp7HtZkAf_fXhZleHdG2rlFm_/exec';
 
     // ── Single row upsert ──────────────────────────────────────
     public static function sync(string $sheet, array $data, string $action = 'sync'): void
