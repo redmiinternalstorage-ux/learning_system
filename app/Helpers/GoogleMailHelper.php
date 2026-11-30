@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\View;
  */
 class GoogleMailHelper
 {
-    const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzf1ld2_D6lTBvvfeSqj8J0oKMZuOIZrnC-jozt9WsgvrC9mb_21id89sjFKt-aC7T0/exec';
+    const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxRrifB6cv0kz4kgfpy5dSPoiJ7S7yMSfCgPgIO5XQ8gHQCOgaXONMM7sfthuzG7bkx/exec';
 
     /**
      * Send a Laravel Mailable via Google Apps Script.
