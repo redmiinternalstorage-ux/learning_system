@@ -38,9 +38,19 @@ class AdminInboxController extends Controller
                 'query' => $query,
                 'max'   => 40,
             ]);
+            $raw   = $response->body();
             $data  = $response->json();
-            $mails = $data['success'] ? ($data['mails'] ?? []) : [];
-            $error = $data['success'] ? null : ($data['error'] ?? 'Failed to load inbox');
+
+            if (!is_array($data)) {
+                $mails = [];
+                $error = 'Apps Script returned non-JSON response. Raw: ' . substr($raw, 0, 200);
+            } elseif (!($data['success'] ?? false)) {
+                $mails = [];
+                $error = $data['error'] ?? 'Failed to load inbox';
+            } else {
+                $mails = $data['mails'] ?? [];
+                $error = null;
+            }
         } catch (\Throwable $e) {
             $mails = [];
             $error = $e->getMessage();
@@ -65,21 +75,19 @@ class AdminInboxController extends Controller
                 'max'      => 1,
             ]);
             $data  = $response->json();
-            $mails = $data['success'] ? ($data['mails'] ?? []) : [];
+            $mails = is_array($data) && ($data['success'] ?? false) ? ($data['mails'] ?? []) : [];
             $mail  = collect($mails)->firstWhere('thread_id', $threadId);
 
             if (!$mail) {
-                // Try fetching all and finding by thread_id
                 $response2 = Http::timeout(20)->withoutRedirecting()->get(self::WEBHOOK_URL, [
                     'job'   => 'read_inbox',
                     'query' => 'in:anywhere',
                     'max'   => 50,
                 ]);
                 $data2 = $response2->json();
-                $mail  = collect($data2['mails'] ?? [])->firstWhere('thread_id', $threadId);
+                $mail  = collect(is_array($data2) ? ($data2['mails'] ?? []) : [])->firstWhere('thread_id', $threadId);
             }
 
-            // Auto mark as read
             if ($mail && ($mail['is_unread'] ?? false)) {
                 Http::timeout(10)->withoutRedirecting()->get(self::WEBHOOK_URL, [
                     'job'       => 'mark_read',
