@@ -223,6 +223,10 @@ function readInbox(p) {
       var msgs  = t.getMessages();
       var last  = msgs[msgs.length - 1];
       var from  = last.getFrom();
+      var isStarred = false;
+      try { isStarred = t.isStarred(); } catch(e) {}
+      var isUnread = false;
+      try { isUnread = t.isUnread(); } catch(e) {}
       return {
         thread_id:     t.getId(),
         subject:       t.getFirstMessageSubject(),
@@ -233,8 +237,8 @@ function readInbox(p) {
         body_html:     last.getBody(),
         body_plain:    last.getPlainBody(),
         date:          last.getDate().toISOString(),
-        is_unread:     t.isUnread(),
-        is_starred:    t.isStarred(),
+        is_unread:     isUnread,
+        is_starred:    isStarred,
         message_count: msgs.length
       };
     });
