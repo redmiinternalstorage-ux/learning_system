@@ -7,6 +7,19 @@
  */
 
 const SPREADSHEET_ID = '1ciY9HXAqaJZYLmsn2Fw-TPfkt626mA-XXgH4fI-JPlM';
+const TIMEZONE = 'Asia/Kolkata'; // IST — UTC+5:30
+
+// Format date to IST string
+function toIST(dateVal) {
+  if (!dateVal) return '-';
+  try {
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return String(dateVal);
+    return Utilities.formatDate(d, TIMEZONE, 'dd-MMM-yyyy HH:mm:ss');
+  } catch(e) {
+    return String(dateVal);
+  }
+}
 
 // ── Main Entry Point ───────────────────────────────────────────────────
 function doGet(e) {
@@ -62,7 +75,15 @@ function handleBulkLoad(ss, sheetName, params) {
   }
 
   const headers = Object.keys(rawRows[0]);
-  const data    = rawRows.map(r => headers.map(h => r[h] ?? ''));
+
+  // Convert date/time columns to IST
+  const dateKeys = ['created_at','updated_at','registered_at','enrolled_at','submitted_at',
+                    'approved_at','completed_at','paid_at','sent_at','last_at','date'];
+  const data = rawRows.map(r => headers.map(h => {
+    const v = r[h];
+    if (dateKeys.includes(h) && v && v !== '-') return toIST(v);
+    return v ?? '';
+  }));
 
   tab.clearContents();
   tab.getRange(1, 1, 1, headers.length).setValues([headers])
