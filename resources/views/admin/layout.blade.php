@@ -218,22 +218,20 @@
             </a>
             <a href="{{ route('admin.inbox') }}" class="nav-item {{ request()->routeIs('admin.inbox*') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-inbox"></i> Mail Inbox
-                @php
-                    $inboxUnread = \Illuminate\Support\Facades\Cache::remember('admin_inbox_unread', 300, function() {
-                        try {
-                            $r = \Illuminate\Support\Facades\Http::timeout(8)->withoutRedirecting()
-                                ->get('https://script.google.com/macros/s/AKfycbw6NJCSuJKD5E9b__hUpE4tnrKCO2EclR66WSe54JGS0DVwrKs1mOnZndgh-bUWqe2B/exec', ['job'=>'read_inbox','query'=>'in:inbox is:unread','max'=>'1']);
-                            $data = $r->json();
-                            return $data['count'] ?? 0;
-                        } catch (\Throwable $e) { return 0; }
-                    });
-                @endphp
-                @if($inboxUnread > 0)
-                <span class="ml-auto text-[8px] font-black bg-rose-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $inboxUnread }}</span>
-                @endif
             </a>
             <a href="{{ route('admin.mail-compose') }}" class="nav-item {{ request()->routeIs('admin.mail-compose') || request()->routeIs('admin.mail-send') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-paper-plane"></i> Send Mail
+            </a>
+            <a href="{{ route('admin.notifications') }}" class="nav-item {{ request()->routeIs('admin.notifications*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-bell text-indigo-500"></i> Push Notifications
+                @php
+                    $pendingNotifCount = \Illuminate\Support\Facades\Cache::remember('admin_unread_notif_count', 60, function() {
+                        try { return \App\Models\UserNotification::where('is_read', false)->count(); } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
+                @if($pendingNotifCount > 0)
+                <span class="ml-auto text-[8px] font-black bg-indigo-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $pendingNotifCount }}</span>
+                @endif
             </a>
 
             <div class="my-3 border-t border-slate-100"></div>
