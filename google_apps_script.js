@@ -229,6 +229,11 @@ function bulkLoad(ss, sheetName, params) {
 //  GMAIL — Send, Read Inbox, Reply, Mark Read
 // ══════════════════════════════════════════════════════════════════
 function sendMail(params) {
+  // Guard against undefined params (e.g. when Run from editor without args)
+  if (!params || typeof params !== 'object') {
+    return respond({ success: false, error: 'No params provided. This function requires a web request.' });
+  }
+
   var to       = params.to       || '';
   var subject  = params.subject  || '(No Subject)';
   var html     = params.html     || '';
@@ -247,6 +252,20 @@ function sendMail(params) {
   } catch (err) {
     return respond({ success: false, error: err.message });
   }
+}
+
+// Test function — run this from the editor to verify deployment works
+function testScript() {
+  Logger.log('Script is working! Version 3.0');
+  Logger.log('Spreadsheet ID: ' + SS_ID);
+  try {
+    var ss = SpreadsheetApp.openById(SS_ID);
+    Logger.log('Sheet connected: ' + ss.getName());
+    Logger.log('All sheets: ' + ss.getSheets().map(function(s){ return s.getName(); }).join(', '));
+  } catch(e) {
+    Logger.log('Sheet error: ' + e.message);
+  }
+  Logger.log('Test complete — deploy as Web App and use via HTTP requests.');
 }
 
 function readInbox(params) {
