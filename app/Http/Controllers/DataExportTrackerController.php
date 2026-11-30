@@ -121,8 +121,7 @@ class DataExportTrackerController extends Controller
                         $targetEmail,
                         'Admin (AK Patel)',
                         $user->id,
-                        fn() => Mail::to($targetEmail)->send(new MasterDataSheetMail($user, $data, $pdfBytes)),
-                        'background_export_job'
+                        fn() => new MasterDataSheetMail($user, $data, $pdfBytes),                        'background_export_job'
                     );
                 }
             } else {
@@ -147,7 +146,7 @@ class DataExportTrackerController extends Controller
                         $user->email,
                         $user->name,
                         $user->id,
-                        fn() => Mail::to($user->email)->send(new UserDataReportMail($user, $reportData, $pdfBytes)),
+                        fn() => new UserDataReportMail($user, $reportData, $pdfBytes),
                         'background_export_job'
                     );
                 }
