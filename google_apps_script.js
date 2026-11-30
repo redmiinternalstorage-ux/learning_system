@@ -1,328 +1,404 @@
 /**
- * ═══════════════════════════════════════════════════════════════════════
- *  Learning Curve — Google Apps Script Webhook
- *  Handles: Sheet sync (data storage) + Gmail mail send + Inbox read
- *  Deploy as Web App: Execute as "Me", Access: "Anyone"
- * ═══════════════════════════════════════════════════════════════════════
+ * ═══════════════════════════════════════════════════════════════════
+ *  Learning Curve — Google Apps Script
+ *  Version: 3.0 (Fresh / Fixed)
+ *  
+ *  HOW TO DEPLOY:
+ *  1. Open Google Sheet → Extensions → Apps Script
+ *  2. Delete ALL existing code
+ *  3. Paste this entire file
+ *  4. Save (Ctrl+S)
+ *  5. Deploy → New deployment → Web App
+ *     - Execute as: Me
+ *     - Who has access: Anyone
+ *  6. Copy the new /exec URL and update in Laravel
+ * ═══════════════════════════════════════════════════════════════════
  */
 
-const SPREADSHEET_ID = '1ciY9HXAqaJZYLmsn2Fw-TPfkt626mA-XXgH4fI-JPlM';
-const TIMEZONE = 'Asia/Kolkata'; // IST — UTC+5:30
+// ── Config ─────────────────────────────────────────────────────────
+var SS_ID    = '1ciY9HXAqaJZYLmsn2Fw-TPfkt626mA-XXgH4fI-JPlM';
+var TIMEZONE = 'Asia/Kolkata';
 
-// Format date to IST string
-function toIST(dateVal) {
-  if (!dateVal) return '-';
-  try {
-    const d = new Date(dateVal);
-    if (isNaN(d.getTime())) return String(dateVal);
-    return Utilities.formatDate(d, TIMEZONE, 'dd-MMM-yyyy HH:mm:ss');
-  } catch(e) {
-    return String(dateVal);
-  }
-}
-
-// ── Main Entry Point ───────────────────────────────────────────────────
+// ── Entry Points ───────────────────────────────────────────────────
 function doGet(e) {
-  try {
-    const params = (e && e.parameter) ? e.parameter : {};
-    const job    = params.job || 'sheet';
-
-    if (job === 'mail')         return handleSendMail(params);
-    if (job === 'read_inbox')   return handleReadInbox(params);
-    if (job === 'reply_mail')   return handleReplyMail(params);
-    if (job === 'mark_read')    return handleMarkRead(params);
-
-    // Default: sheet sync
-    return handleSheet(params);
-
-  } catch (err) {
-    return jsonResponse({ success: false, error: err.message, stack: err.stack });
-  }
+  return handleRequest(e);
 }
 
 function doPost(e) {
+  return handleRequest(e);
+}
+
+function handleRequest(e) {
   try {
-    // Support both GET params and POST body
-    let params = {};
+    var params = {};
+
+    // Safely get parameters
     if (e && e.parameter) {
       params = e.parameter;
     }
+
+    // Also try POST body (JSON)
     if (e && e.postData && e.postData.contents) {
       try {
-        const body = JSON.parse(e.postData.contents);
-        params = Object.assign({}, params, body);
-      } catch(pe) {}
+        var bodyData = JSON.parse(e.postData.contents);
+        for (var key in bodyData) {
+          params[key] = bodyData[key];
+        }
+      } catch (parseErr) {}
     }
 
-    const job = params.job || 'sheet';
+    var job = params.job || 'sheet';
 
-    if (job === 'mail')         return handleSendMail(params);
-    if (job === 'read_inbox')   return handleReadInbox(params);
-    if (job === 'reply_mail')   return handleReplyMail(params);
-    if (job === 'mark_read')    return handleMarkRead(params);
+    // Route to correct handler
+    if (job === 'mail')       return sendMail(params);
+    if (job === 'read_inbox') return readInbox(params);
+    if (job === 'reply_mail') return replyMail(params);
+    if (job === 'mark_read')  return markRead(params);
 
-    return handleSheet(params);
+    // Default: Sheet sync
+    return syncSheet(params);
+
   } catch (err) {
-    return jsonResponse({ success: false, error: err.message });
+    return respond({ success: false, error: err.message });
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════
-//  SHEET SYNC HANDLERS
-// ══════════════════════════════════════════════════════════════════════
-function handleSheet(params) {
-  const ss     = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const action = params.action || 'sync';
-  const sheet  = params.sheet;
+// ══════════════════════════════════════════════════════════════════
+//  SHEET SYNC — handles 3 actions:
+//   action=sync          → upsert single row (real-time)
+//   action=delete        → remove row by id
+//   action=clear_and_load → bulk replace entire sheet
+// ══════════════════════════════════════════════════════════════════
+function syncSheet(params) {
+  var ss         = SpreadsheetApp.openById(SS_ID);
+  var sheetName  = params.sheet  || '';
+  var action     = params.action || 'sync';
 
-  if (!sheet) return jsonResponse({ success: false, error: 'No sheet specified' });
+  if (!sheetName) {
+    return respond({ success: false, error: 'No sheet name provided' });
+  }
 
   if (action === 'clear_and_load') {
-    return handleBulkLoad(ss, sheet, params);
+    return bulkLoad(ss, sheetName, params);
   }
+
   if (action === 'delete') {
-    return handleDeleteRow(ss, sheet, params);
+    return deleteRow(ss, sheetName, params);
   }
-  // Default: upsert single row
-  return handleUpsert(ss, sheet, params);
+
+  // Default: upsert single row (real-time insert/update)
+  return upsertRow(ss, sheetName, params);
 }
 
-// ── Bulk load (clear sheet, reload all rows) ───────────────────────────
-function handleBulkLoad(ss, sheetName, params) {
-  const tab    = getOrCreateSheet(ss, sheetName);
-  const rawRows = params.rows ? JSON.parse(params.rows) : [];
+// ── Upsert: insert or update single row ────────────────────────────
+function upsertRow(ss, sheetName, params) {
+  var tab = getOrCreate(ss, sheetName);
 
-  if (rawRows.length === 0) {
-    tab.clearContents();
-    return jsonResponse({ success: true, action: 'cleared', sheet: sheetName, rows: 0 });
+  // Build data object — skip meta keys
+  var metaKeys = { sheet: 1, action: 1, job: 1 };
+  var keys = [];
+  var vals = [];
+
+  for (var k in params) {
+    if (!metaKeys[k]) {
+      keys.push(k);
+      vals.push(formatVal(params[k]));
+    }
   }
 
-  const headers = Object.keys(rawRows[0]);
-
-  // Convert date/time columns to IST
-  const dateKeys = ['created_at','updated_at','registered_at','enrolled_at','submitted_at',
-                    'approved_at','completed_at','paid_at','sent_at','last_at','date'];
-  const data = rawRows.map(r => headers.map(h => {
-    const v = r[h];
-    if (dateKeys.includes(h) && v && v !== '-') return toIST(v);
-    return v ?? '';
-  }));
-
-  tab.clearContents();
-  tab.getRange(1, 1, 1, headers.length).setValues([headers])
-     .setFontWeight('bold')
-     .setBackground('#1a7340')
-     .setFontColor('#ffffff');
-
-  if (data.length > 0) {
-    tab.getRange(2, 1, data.length, headers.length).setValues(data);
+  if (keys.length === 0) {
+    return respond({ success: false, error: 'No data to insert' });
   }
 
-  styleSheet(tab, headers.length);
-  return jsonResponse({ success: true, action: 'bulk_loaded', sheet: sheetName, rows: data.length });
-}
+  var lastRow = tab.getLastRow();
 
-// ── Upsert single row ──────────────────────────────────────────────────
-function handleUpsert(ss, sheetName, params) {
-  const tab = getOrCreateSheet(ss, sheetName);
-  const id  = params.id;
-
-  // Build row data (exclude meta params)
-  const skip = ['sheet', 'action', 'job'];
-  const keys = Object.keys(params).filter(k => !skip.includes(k));
-
-  if (tab.getLastRow() === 0) {
-    // Write header
-    tab.getRange(1, 1, 1, keys.length).setValues([keys])
-       .setFontWeight('bold').setBackground('#1a7340').setFontColor('#ffffff');
+  // If sheet is empty, write headers first
+  if (lastRow === 0) {
+    writeHeader(tab, keys);
+    lastRow = 1;
   }
 
-  const headers = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0];
-  const values  = headers.map(h => params[h] ?? '');
+  // Get current headers
+  var headers = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0];
 
-  if (id) {
-    const idCol   = headers.indexOf('id') + 1;
-    const lastRow = tab.getLastRow();
-    if (idCol > 0 && lastRow > 1) {
-      const idData = tab.getRange(2, idCol, lastRow - 1, 1).getValues();
-      for (let i = 0; i < idData.length; i++) {
-        if (String(idData[i][0]) === String(id)) {
-          tab.getRange(i + 2, 1, 1, values.length).setValues([values]);
-          return jsonResponse({ success: true, action: 'updated', row: i + 2 });
+  // Add any new columns that don't exist yet
+  for (var i = 0; i < keys.length; i++) {
+    if (headers.indexOf(keys[i]) === -1) {
+      headers.push(keys[i]);
+      tab.getRange(1, headers.length).setValue(keys[i])
+         .setFontWeight('bold').setBackground('#1a7340').setFontColor('#ffffff');
+    }
+  }
+
+  // Build row values aligned to headers
+  var rowData = [];
+  for (var h = 0; h < headers.length; h++) {
+    var idx = keys.indexOf(headers[h]);
+    rowData.push(idx >= 0 ? vals[idx] : '');
+  }
+
+  // Check if row with same id exists → update it
+  var idIdx = keys.indexOf('id');
+  if (idIdx >= 0 && lastRow > 1) {
+    var idColIdx = headers.indexOf('id');
+    if (idColIdx >= 0) {
+      var idValues = tab.getRange(2, idColIdx + 1, lastRow - 1, 1).getValues();
+      for (var r = 0; r < idValues.length; r++) {
+        if (String(idValues[r][0]) === String(vals[idIdx])) {
+          // Update existing row
+          tab.getRange(r + 2, 1, 1, rowData.length).setValues([rowData]);
+          return respond({ success: true, action: 'updated', row: r + 2, sheet: sheetName });
         }
       }
     }
   }
 
-  tab.appendRow(values);
-  return jsonResponse({ success: true, action: 'inserted', sheet: sheetName });
+  // Insert new row
+  tab.appendRow(rowData);
+  styleLastRow(tab, headers.length);
+  return respond({ success: true, action: 'inserted', sheet: sheetName });
 }
 
-// ── Delete row by ID ───────────────────────────────────────────────────
-function handleDeleteRow(ss, sheetName, params) {
-  const tab = getOrCreateSheet(ss, sheetName);
-  const id  = String(params.id || '');
-  if (!id) return jsonResponse({ success: false, error: 'No id provided' });
+// ── Delete row by id ───────────────────────────────────────────────
+function deleteRow(ss, sheetName, params) {
+  var tab = getOrCreate(ss, sheetName);
+  var id  = String(params.id || '');
 
-  const lastRow = tab.getLastRow();
-  if (lastRow < 2) return jsonResponse({ success: true, action: 'not_found' });
+  if (!id) return respond({ success: false, error: 'No id to delete' });
 
-  const headers = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0];
-  const idCol   = headers.indexOf('id') + 1;
-  if (idCol < 1) return jsonResponse({ success: false, error: 'No id column' });
+  var lastRow = tab.getLastRow();
+  if (lastRow < 2) return respond({ success: true, action: 'not_found' });
 
-  const idData = tab.getRange(2, idCol, lastRow - 1, 1).getValues();
-  for (let i = idData.length - 1; i >= 0; i--) {
-    if (String(idData[i][0]) === id) {
-      tab.deleteRow(i + 2);
-      return jsonResponse({ success: true, action: 'deleted', id });
+  var headers  = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0];
+  var idColIdx = headers.indexOf('id');
+  if (idColIdx < 0) return respond({ success: false, error: 'No id column' });
+
+  var idValues = tab.getRange(2, idColIdx + 1, lastRow - 1, 1).getValues();
+  for (var r = idValues.length - 1; r >= 0; r--) {
+    if (String(idValues[r][0]) === id) {
+      tab.deleteRow(r + 2);
+      return respond({ success: true, action: 'deleted', id: id });
     }
   }
-  return jsonResponse({ success: true, action: 'not_found', id });
+
+  return respond({ success: true, action: 'not_found', id: id });
 }
 
-// ══════════════════════════════════════════════════════════════════════
-//  MAIL SEND HANDLER
-// ══════════════════════════════════════════════════════════════════════
-function handleSendMail(params) {
-  if (!params || typeof params !== 'object') {
-    return jsonResponse({ success: false, error: 'No params received' });
-  }
-  const to       = params.to       || '';
-  const subject  = params.subject  || '(No Subject)';
-  const html     = params.html     || '';
-  const fromName = params.from_name || 'Learning Curve';
+// ── Bulk Load: clear entire sheet and reload all rows ──────────────
+function bulkLoad(ss, sheetName, params) {
+  var tab     = getOrCreate(ss, sheetName);
+  var rawRows = [];
 
-  if (!to) return jsonResponse({ success: false, error: 'No recipient email provided' });
+  try {
+    rawRows = JSON.parse(params.rows || '[]');
+  } catch (e) {
+    return respond({ success: false, error: 'Invalid rows JSON: ' + e.message });
+  }
+
+  tab.clearContents();
+
+  if (!rawRows || rawRows.length === 0) {
+    return respond({ success: true, action: 'cleared', sheet: sheetName, rows: 0 });
+  }
+
+  var headers = Object.keys(rawRows[0]);
+
+  // Write header row
+  var headerRange = tab.getRange(1, 1, 1, headers.length);
+  headerRange.setValues([headers]);
+  headerRange.setFontWeight('bold').setBackground('#1a7340').setFontColor('#ffffff');
+
+  // Write data rows with IST date conversion
+  var dataRows = rowsToValues(rawRows, headers);
+  if (dataRows.length > 0) {
+    tab.getRange(2, 1, dataRows.length, headers.length).setValues(dataRows);
+  }
+
+  // Style alternating rows
+  applyStripes(tab, dataRows.length, headers.length);
+  tab.setFrozenRows(1);
+
+  // Auto resize columns (max 10 cols for performance)
+  var colsToResize = Math.min(headers.length, 10);
+  try { tab.autoResizeColumns(1, colsToResize); } catch(e) {}
+
+  return respond({ success: true, action: 'bulk_loaded', sheet: sheetName, rows: dataRows.length });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  GMAIL — Send, Read Inbox, Reply, Mark Read
+// ══════════════════════════════════════════════════════════════════
+function sendMail(params) {
+  var to       = params.to       || '';
+  var subject  = params.subject  || '(No Subject)';
+  var html     = params.html     || '';
+  var fromName = params.from_name || 'Learning Curve';
+
+  if (!to) {
+    return respond({ success: false, error: 'Recipient email is required' });
+  }
 
   try {
     GmailApp.sendEmail(to, subject, '', {
       htmlBody: html,
       name:     fromName,
     });
-    return jsonResponse({ success: true, to, subject });
+    return respond({ success: true, to: to, subject: subject });
   } catch (err) {
-    return jsonResponse({ success: false, error: err.message });
+    return respond({ success: false, error: err.message });
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════
-//  INBOX READ HANDLER  — returns received mails
-// ══════════════════════════════════════════════════════════════════════
-function handleReadInbox(params) {
-  try {
-    const maxResults = parseInt(params.max || '30');
-    const query      = params.query || 'in:inbox';
-    const threads    = GmailApp.search(query, 0, maxResults);
-    const mails      = [];
+function readInbox(params) {
+  var query      = params.query || 'in:inbox';
+  var maxResults = parseInt(params.max || '30', 10);
 
-    threads.forEach(function(thread) {
-      const messages = thread.getMessages();
-      const latest   = messages[messages.length - 1];
+  try {
+    var threads = GmailApp.search(query, 0, maxResults);
+    var mails   = [];
+
+    for (var i = 0; i < threads.length; i++) {
+      var thread   = threads[i];
+      var messages = thread.getMessages();
+      var latest   = messages[messages.length - 1];
 
       mails.push({
-        thread_id:    thread.getId(),
-        subject:      thread.getFirstMessageSubject(),
-        from:         latest.getFrom(),
-        from_name:    latest.getFrom().replace(/<.*>/, '').trim(),
-        from_email:   extractEmail(latest.getFrom()),
-        snippet:      thread.getLastMessageDate() ? latest.getPlainBody().substring(0, 200) : '',
-        body_html:    latest.getBody(),
-        body_plain:   latest.getPlainBody(),
-        date:         latest.getDate().toISOString(),
-        is_unread:    thread.isUnread(),
-        is_starred:   thread.isStarred(),
-        message_count: messages.length,
-        labels:       thread.getLabels().map(l => l.getName()),
+        thread_id:     thread.getId(),
+        subject:       thread.getFirstMessageSubject(),
+        from:          latest.getFrom(),
+        from_name:     latest.getFrom().replace(/<[^>]+>/, '').trim(),
+        from_email:    extractEmail(latest.getFrom()),
+        snippet:       latest.getPlainBody().substring(0, 200),
+        body_html:     latest.getBody(),
+        body_plain:    latest.getPlainBody(),
+        date:          latest.getDate().toISOString(),
+        is_unread:     thread.isUnread(),
+        is_starred:    thread.isStarred(),
+        message_count: messages.length
       });
-    });
+    }
 
-    return jsonResponse({ success: true, mails, count: mails.length });
+    return respond({ success: true, mails: mails, count: mails.length });
   } catch (err) {
-    return jsonResponse({ success: false, error: err.message });
+    return respond({ success: false, error: err.message });
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════
-//  REPLY TO MAIL HANDLER
-// ══════════════════════════════════════════════════════════════════════
-function handleReplyMail(params) {
+function replyMail(params) {
+  var threadId = params.thread_id || '';
+  var body     = params.html || params.body || '';
+  var fromName = params.from_name || 'Learning Curve';
+
+  if (!threadId) return respond({ success: false, error: 'thread_id is required' });
+  if (!body)     return respond({ success: false, error: 'Reply body is required' });
+
   try {
-    const threadId = params.thread_id || '';
-    const replyHtml = params.html || params.body || '';
-    const fromName  = params.from_name || 'Learning Curve';
+    var thread   = GmailApp.getThreadById(threadId);
+    var messages = thread.getMessages();
+    var last     = messages[messages.length - 1];
 
-    if (!threadId) return jsonResponse({ success: false, error: 'No thread_id' });
-    if (!replyHtml) return jsonResponse({ success: false, error: 'No reply body' });
-
-    const thread   = GmailApp.getThreadById(threadId);
-    if (!thread) return jsonResponse({ success: false, error: 'Thread not found' });
-
-    const messages = thread.getMessages();
-    const last     = messages[messages.length - 1];
-
-    last.reply('', {
-      htmlBody: replyHtml,
-      name:     fromName,
-    });
-
-    // Mark thread as read after replying
+    last.reply('', { htmlBody: body, name: fromName });
     thread.markRead();
 
-    return jsonResponse({ success: true, thread_id: threadId, action: 'replied' });
+    return respond({ success: true, thread_id: threadId, action: 'replied' });
   } catch (err) {
-    return jsonResponse({ success: false, error: err.message });
+    return respond({ success: false, error: err.message });
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════
-//  MARK READ HANDLER
-// ══════════════════════════════════════════════════════════════════════
-function handleMarkRead(params) {
+function markRead(params) {
+  var threadId = params.thread_id || '';
+  if (!threadId) return respond({ success: false, error: 'thread_id is required' });
+
   try {
-    const threadId = params.thread_id || '';
-    if (!threadId) return jsonResponse({ success: false, error: 'No thread_id' });
-
-    const thread = GmailApp.getThreadById(threadId);
-    if (!thread) return jsonResponse({ success: false, error: 'Thread not found' });
-
-    thread.markRead();
-    return jsonResponse({ success: true, thread_id: threadId, action: 'marked_read' });
+    GmailApp.getThreadById(threadId).markRead();
+    return respond({ success: true, thread_id: threadId, action: 'marked_read' });
   } catch (err) {
-    return jsonResponse({ success: false, error: err.message });
+    return respond({ success: false, error: err.message });
   }
 }
 
-// ══════════════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════════
 //  HELPERS
-// ══════════════════════════════════════════════════════════════════════
-function getOrCreateSheet(ss, name) {
-  let tab = ss.getSheetByName(name);
+// ══════════════════════════════════════════════════════════════════
+function getOrCreate(ss, name) {
+  var tab = ss.getSheetByName(name);
   if (!tab) {
     tab = ss.insertSheet(name);
   }
   return tab;
 }
 
-function styleSheet(tab, colCount) {
-  if (tab.getLastRow() > 1) {
-    const dataRange = tab.getRange(2, 1, tab.getLastRow() - 1, colCount);
-    // Alternating row colors
-    for (let r = 2; r <= tab.getLastRow(); r++) {
-      tab.getRange(r, 1, 1, colCount)
-         .setBackground(r % 2 === 0 ? '#f0fdf4' : '#ffffff');
-    }
-  }
+function writeHeader(tab, keys) {
+  var range = tab.getRange(1, 1, 1, keys.length);
+  range.setValues([keys]);
+  range.setFontWeight('bold').setBackground('#1a7340').setFontColor('#ffffff');
   tab.setFrozenRows(1);
-  try { tab.autoResizeColumns(1, colCount); } catch(e) {}
+}
+
+function styleLastRow(tab, colCount) {
+  var row = tab.getLastRow();
+  if (row < 2) return;
+  var bg = row % 2 === 0 ? '#f0fdf4' : '#ffffff';
+  tab.getRange(row, 1, 1, colCount).setBackground(bg);
+}
+
+function applyStripes(tab, dataCount, colCount) {
+  for (var r = 2; r <= dataCount + 1; r++) {
+    tab.getRange(r, 1, 1, colCount).setBackground(r % 2 === 0 ? '#f0fdf4' : '#ffffff');
+  }
+}
+
+// Convert date strings to IST formatted strings
+var DATE_KEYS = {
+  created_at: 1, updated_at: 1, registered_at: 1, enrolled_at: 1,
+  submitted_at: 1, approved_at: 1, completed_at: 1, paid_at: 1,
+  sent_at: 1, last_at: 1, read_at: 1, date: 1
+};
+
+function formatVal(val) {
+  if (val === null || val === undefined || val === '') return '';
+  return String(val);
+}
+
+function toIST(val) {
+  if (!val || val === '-' || val === 'null' || val === '') return val || '';
+  try {
+    var d = new Date(val);
+    if (isNaN(d.getTime())) return String(val);
+    return Utilities.formatDate(d, TIMEZONE, 'dd-MMM-yyyy HH:mm');
+  } catch (e) {
+    return String(val);
+  }
+}
+
+function rowsToValues(rows, headers) {
+  var result = [];
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var rowVals = [];
+    for (var h = 0; h < headers.length; h++) {
+      var key = headers[h];
+      var val = row[key];
+      if (val === null || val === undefined) {
+        rowVals.push('');
+      } else if (DATE_KEYS[key]) {
+        rowVals.push(toIST(String(val)));
+      } else {
+        rowVals.push(String(val));
+      }
+    }
+    result.push(rowVals);
+  }
+  return result;
 }
 
 function extractEmail(fromStr) {
-  const match = fromStr.match(/<(.+?)>/);
+  var match = fromStr.match(/<([^>]+)>/);
   return match ? match[1] : fromStr.trim();
 }
 
-function jsonResponse(obj) {
+function respond(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
