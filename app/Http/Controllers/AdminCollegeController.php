@@ -5,12 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\CollegeAdmin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AdminCollegeController extends Controller
 {
     public function index()
     {
-        $colleges = CollegeAdmin::withCount('students')->latest()->paginate(20);
+        try {
+            $colleges = CollegeAdmin::withCount('students')->latest()->paginate(20);
+        } catch (\Throwable $e) {
+            // Table may not exist yet — run migration first
+            Log::warning('AdminCollegeController@index: ' . $e->getMessage());
+            $colleges = new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20);
+        }
         return view('admin.colleges.index', compact('colleges'));
     }
 
@@ -33,18 +40,22 @@ class AdminCollegeController extends Controller
             'status'         => 'required|in:pending,active,inactive',
         ]);
 
-        CollegeAdmin::create([
-            'college_name'   => $request->college_name,
-            'email'          => strtolower($request->email),
-            'password'       => Hash::make($request->password),
-            'contact_person' => $request->contact_person,
-            'phone'          => $request->phone,
-            'address'        => $request->address,
-            'website'        => $request->website,
-            'domain'         => $request->domain ? strtolower($request->domain) : null,
-            'status'         => $request->status,
-            'notes'          => $request->notes,
-        ]);
+        try {
+            CollegeAdmin::create([
+                'college_name'   => $request->college_name,
+                'email'          => strtolower($request->email),
+                'password'       => Hash::make($request->password),
+                'contact_person' => $request->contact_person,
+                'phone'          => $request->phone,
+                'address'        => $request->address,
+                'website'        => $request->website,
+                'domain'         => $request->domain ? strtolower($request->domain) : null,
+                'status'         => $request->status,
+                'notes'          => $request->notes,
+            ]);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Could not create college: ' . $e->getMessage());
+        }
 
         return redirect()->route('admin.colleges.index')
             ->with('success', 'College account created successfully.');
@@ -65,11 +76,15 @@ class AdminCollegeController extends Controller
             'status'         => 'required|in:pending,active,inactive',
         ]);
 
-        $college->update($request->only('college_name', 'email', 'contact_person', 'phone', 'address', 'website', 'domain', 'status', 'notes'));
+        try {
+            $college->update($request->only('college_name', 'email', 'contact_person', 'phone', 'address', 'website', 'domain', 'status', 'notes'));
 
-        if ($request->filled('password')) {
-            $request->validate(['password' => 'min:6']);
-            $college->update(['password' => Hash::make($request->password)]);
+            if ($request->filled('password')) {
+                $request->validate(['password' => 'min:6']);
+                $college->update(['password' => Hash::make($request->password)]);
+            }
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Update failed: ' . $e->getMessage());
         }
 
         return redirect()->route('admin.colleges.index')
@@ -78,13 +93,21 @@ class AdminCollegeController extends Controller
 
     public function destroy(CollegeAdmin $college)
     {
-        $college->delete();
+        try {
+            $college->delete();
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Delete failed: ' . $e->getMessage());
+        }
         return back()->with('success', 'College account deleted.');
     }
 
     public function toggleStatus(CollegeAdmin $college)
     {
-        $college->update(['status' => $college->isActive() ? 'inactive' : 'active']);
+        try {
+            $college->update(['status' => $college->isActive() ? 'inactive' : 'active']);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Status update failed: ' . $e->getMessage());
+        }
         return back()->with('success', 'College status updated.');
     }
 }
