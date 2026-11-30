@@ -11,6 +11,7 @@ services:
       - key: APP_ENV
         value: production
       - key: APP_DEBUG
+      
         value: "false"
       - key: APP_KEY
         generateValue: true
@@ -32,15 +33,8 @@ services:
       # Render URL — required for HTTPS session cookies
       - key: APP_URL
         value: https://learning-system-4.onrender.com
-      # Mail via Google Apps Script (no SMTP needed)
-      - key: MAIL_MAILER
-        value: log
-      - key: MAIL_FROM_ADDRESS
-        value: chatzonehelp@gmail.com
-      - key: MAIL_FROM_NAME
-        value: "Learning Curve"
       # Email — Render free plan blocks SMTP ports, so mail goes via Brevo's HTTPS API.
-      # Set the secret value in the Render dashboard (Environment tab).
+      # Set BREVO_API_KEY in the Render dashboard (Environment tab).
       - key: MAIL_MAILER
         value: brevo
       - key: BREVO_API_KEY
