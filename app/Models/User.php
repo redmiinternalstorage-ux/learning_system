@@ -68,6 +68,18 @@ class User extends Authenticatable
         return $this->belongsToMany(Course::class)->withPivot('progress');
     }
 
+    public function userNotifications()
+    {
+        return $this->hasMany(\App\Models\UserNotification::class);
+    }
+
+    public function unreadNotificationsCount(): int
+    {
+        try {
+            return $this->userNotifications()->where('is_read', false)->count();
+        } catch (\Throwable $e) { return 0; }
+    }
+
     public function submissions()
     {
         return $this->hasMany(TaskSubmission::class);
