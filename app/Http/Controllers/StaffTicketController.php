@@ -80,13 +80,13 @@ class StaffTicketController extends Controller
                 $ticket->user->email,
                 $ticket->user->name,
                 $ticket->user_id,
-                fn() => Mail::to($ticket->user->email)->send(new TicketReplyMail(
+                fn() => new TicketReplyMail(
                     recipientName: $ticket->user->name,
                     ticketSubject: $ticket->subject,
                     replyMessage:  $request->message,
                     ticketId:      $ticket->id,
                     ticketStatus:  $request->new_status,
-                )),
+                ),
                 'staff_support'
             );
             $reply->update(['mail_sent' => true]);
