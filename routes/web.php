@@ -85,6 +85,12 @@ Route::middleware('auth')->group(function () {
     // AI Chatbot
     Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
 
+    // Notifications (user side)
+    Route::get('/notifications/count',    [\App\Http\Controllers\NotificationController::class, 'count'])->name('notifications.count');
+    Route::get('/notifications/fetch',    [\App\Http\Controllers\NotificationController::class, 'fetch'])->name('notifications.fetch');
+    Route::post('/notifications/read',    [\App\Http\Controllers\NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all',[\App\Http\Controllers\NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
     // Team Internal WhatsApp Chat (Staff & Admin)
     Route::get('/team-chat',              [\App\Http\Controllers\StaffChatController::class, 'index'])->name('team-chat.index');
     Route::post('/team-chat/{user}/send', [\App\Http\Controllers\StaffChatController::class, 'send'])->name('team-chat.send');
@@ -221,6 +227,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Impersonation — Start (admin only, requires admin department session)
     Route::post('/users/{user}/impersonate', [\App\Http\Controllers\AdminImpersonateController::class, 'impersonate'])->name('impersonate.start');
+
+    // Push Notifications
+    Route::get('/notifications',        [\App\Http\Controllers\AdminNotificationController::class, 'index'])->name('notifications');
+    Route::post('/notifications/send',  [\App\Http\Controllers\AdminNotificationController::class, 'send'])->name('notifications.send');
+    Route::delete('/notifications/clear', [\App\Http\Controllers\AdminNotificationController::class, 'clear'])->name('notifications.clear');
 });
 
 // ── Staff Portal (staff role only) ───────────────────────────────────────────
