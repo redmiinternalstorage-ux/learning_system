@@ -289,6 +289,45 @@
                class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition border border-emerald-100">
                 <i class="fa-solid fa-compass text-xs"></i> Explore
             </a>
+
+            {{-- 🔔 Notification Bell --}}
+            <div class="relative" id="notif-wrap">
+                <button onclick="toggleNotifPanel()" id="notif-btn"
+                        class="relative w-9 h-9 rounded-xl flex items-center justify-center transition border
+                               bg-slate-100 hover:bg-indigo-50 border-slate-200 hover:border-indigo-200 text-slate-600 hover:text-indigo-600"
+                        title="Notifications">
+                    <i class="fa-solid fa-bell text-sm"></i>
+                    <span id="notif-badge"
+                          class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[8px] font-black flex items-center justify-center hidden">0</span>
+                </button>
+
+                {{-- Dropdown panel --}}
+                <div id="notif-panel"
+                     class="hidden absolute right-0 top-full mt-2 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl shadow-slate-200/60 z-50 overflow-hidden">
+                    {{-- Header --}}
+                    <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-indigo-50 to-violet-50">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-bell text-indigo-500 text-sm"></i>
+                            <span class="font-extrabold text-slate-800 text-sm">Notifications</span>
+                            <span id="notif-unread-label" class="text-[9px] bg-indigo-100 text-indigo-700 font-black px-1.5 py-0.5 rounded-full hidden">0 new</span>
+                        </div>
+                        <button onclick="markAllNotifRead()" class="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 transition">
+                            Mark all read
+                        </button>
+                    </div>
+                    {{-- List --}}
+                    <div id="notif-list" class="max-h-80 overflow-y-auto">
+                        <div class="py-10 text-center text-slate-400 text-xs" id="notif-empty">
+                            <i class="fa-solid fa-bell-slash text-2xl mb-2 block text-slate-200"></i>
+                            No notifications
+                        </div>
+                    </div>
+                    {{-- Footer --}}
+                    <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50">
+                        <p class="text-[9px] text-slate-400 font-medium text-center">Learning Curve • Real-time notifications</p>
+                    </div>
+                </div>
+            </div>
             {{-- Dark mode toggle --}}
             <button id="theme-toggle" onclick="toggleDarkMode()"
                     class="w-9 h-9 rounded-xl flex items-center justify-center transition border text-sm
@@ -448,6 +487,122 @@ function toggleSidebar() {
     b.classList.toggle('hidden');
 }
 
+// ── Notification Bell System ──────────────────────────────────────────
+let notifOpen = false;
+const colorMap = { emerald:'#059669', blue:'#2563eb', amber:'#d97706', rose:'#e11d48', teal:'#0d9488', purple:'#7c3aed' };
+
+function toggleNotifPanel() {
+    notifOpen = !notifOpen;
+    document.getElementById('notif-panel').classList.toggle('hidden', !notifOpen);
+    if (notifOpen) loadNotifications();
+}
+
+document.addEventListener('click', function(e) {
+    const wrap = document.getElementById('notif-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+        document.getElementById('notif-panel').classList.add('hidden');
+        notifOpen = false;
+    }
+});
+
+async function loadNotifications() {
+    try {
+        const res  = await fetch('{{ route("notifications.fetch") }}', { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (!data.ok) return;
+        renderNotifications(data.notifications);
+    } catch(e) {}
+}
+
+function renderNotifications(list) {
+    const container = document.getElementById('notif-list');
+    const empty     = document.getElementById('notif-empty');
+    const badge     = document.getElementById('notif-badge');
+    const label     = document.getElementById('notif-unread-label');
+    const unread    = list.filter(n => !n.is_read).length;
+
+    // Update badge
+    if (unread > 0) {
+        badge.textContent = unread > 9 ? '9+' : unread;
+        badge.classList.remove('hidden');
+        label.textContent = unread + ' new';
+        label.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+        label.classList.add('hidden');
+    }
+
+    if (list.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+    }
+    empty.classList.add('hidden');
+
+    container.innerHTML = list.map(n => {
+        const bg  = colorMap[n.color] || '#6366f1';
+        const row = `
+        <div class="flex items-start gap-3 px-4 py-3 border-b border-slate-100 hover:bg-slate-50 transition cursor-pointer
+                    ${ !n.is_read ? 'bg-indigo-50/40' : '' }"
+             onclick="readNotif(${n.id}, '${n.link || ''}', this)">
+            <div style="background:${bg};width:2rem;height:2rem;border-radius:.75rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+                <i class="fa-solid ${n.icon} text-white text-[11px]"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                    <p class="text-xs font-bold text-slate-800 leading-tight truncate">${n.title}</p>
+                    ${ !n.is_read ? '<span class="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0"></span>' : '' }
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug line-clamp-2">${n.message}</p>
+                <p class="text-[9px] text-slate-400 font-medium mt-1">${n.ago}</p>
+            </div>
+        </div>`;
+        return row;
+    }).join('');
+}
+
+async function readNotif(id, link, el) {
+    try {
+        await fetch('{{ route("notifications.read") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+            body: JSON.stringify({ id }),
+        });
+        el.classList.remove('bg-indigo-50/40');
+        el.querySelector('.rounded-full.bg-indigo-500')?.remove();
+    } catch(e) {}
+    if (link) window.location.href = link;
+}
+
+async function markAllNotifRead() {
+    try {
+        await fetch('{{ route("notifications.read-all") }}', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+        });
+        document.getElementById('notif-badge').classList.add('hidden');
+        document.getElementById('notif-unread-label').classList.add('hidden');
+        loadNotifications();
+    } catch(e) {}
+}
+
+// Poll every 30s for new notifications
+async function pollNotifCount() {
+    try {
+        const res  = await fetch('{{ route("notifications.count") }}', { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        const badge = document.getElementById('notif-badge');
+        if (data.count > 0) {
+            badge.textContent = data.count > 9 ? '9+' : data.count;
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+    } catch(e) {}
+}
+document.addEventListener('DOMContentLoaded', function() {
+    pollNotifCount();
+    setInterval(pollNotifCount, 30000);
+});
 function toggleDarkMode() {
     const html = document.documentElement;
     const isDark = html.classList.toggle('dark');
