@@ -208,9 +208,13 @@
            class="nav-link {{ request()->routeIs('progress.*') ? 'active' : '' }}">
             <i class="icon fa-solid fa-chart-line"></i> Progress Tracker
         </a>
+        <a href="{{ route('certificates.mine') }}"
+           class="nav-link {{ request()->routeIs('certificates.mine') || (request()->routeIs('certificates.*') && !request()->routeIs('certificates.demo*')) ? 'active' : '' }}">
+            <i class="icon fa-solid fa-award"></i> My Certificates
+        </a>
         <a href="{{ route('certificates.demo') }}"
-           class="nav-link {{ request()->routeIs('certificates.demo*') || (request()->routeIs('certificates.*') && !request()->routeIs('certificates.demo*')) ? 'active' : '' }}">
-            <i class="icon fa-solid fa-award"></i> Certificates
+           class="nav-link {{ request()->routeIs('certificates.demo*') ? 'active' : '' }}">
+            <i class="icon fa-solid fa-certificate"></i> Demo Certificates
         </a>
 
         <p class="section-label px-3 mb-2 mt-4">Support</p>
