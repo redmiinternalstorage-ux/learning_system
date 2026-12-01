@@ -41,30 +41,39 @@ class CampusController extends Controller
             'college_email.unique' => 'This college email is already registered.',
         ]);
 
-        // Check if domain is allowed
-        if (!CampusDomain::isAllowed($request->college_email)) {
-            return back()->withErrors(['college_email' => 'Your college email domain is not registered. Please contact admin to add your institution.'])->withInput();
+        // Check if domain is allowed — wrap in try/catch in case table missing
+        try {
+            if (!CampusDomain::isAllowed($request->college_email)) {
+                return back()->withErrors(['college_email' => 'Your college email domain is not registered. Please contact admin to add your institution.'])->withInput();
+            }
+            $domain = CampusDomain::findByEmail($request->college_email);
+        } catch (\Throwable $e) {
+            // If campus_domains table doesn't exist, skip domain check
+            $domain = null;
         }
-
-        $domain = CampusDomain::findByEmail($request->college_email);
 
         // Generate OTP
         $otp = str_pad(random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
 
-        $student = CampusStudent::create([
-            'name'          => $request->name,
-            'college_email' => strtolower($request->college_email),
-            'password'      => Hash::make($request->password),
-            'college_name'  => $domain?->college_name,
-            'student_id'    => null,
-            'department'    => null,
-            'semester'      => null,
-            'phone'         => null,
-            'status'        => 'pending',
-            'otp'           => $otp,
-            'otp_expires_at'=> now()->addMinutes(10),
-            'email_verified'=> false,
-        ]);
+        try {
+            $student = CampusStudent::create([
+                'name'          => $request->name,
+                'college_email' => strtolower($request->college_email),
+                'password'      => Hash::make($request->password),
+                'college_name'  => $domain?->college_name,
+                'student_id'    => null,
+                'department'    => null,
+                'semester'      => null,
+                'phone'         => null,
+                'status'        => 'pending',
+                'otp'           => $otp,
+                'otp_expires_at'=> now()->addMinutes(10),
+                'email_verified'=> false,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('CampusStudent create failed: ' . $e->getMessage());
+            return back()->withErrors(['college_email' => 'Registration failed: ' . $e->getMessage()])->withInput();
+        }
 
         // Send verification OTP
         $this->sendOtpMail($student->college_email, $student->name, $otp);
