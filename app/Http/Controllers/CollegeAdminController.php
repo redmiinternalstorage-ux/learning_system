@@ -119,7 +119,12 @@ class CollegeAdminController extends Controller
     public function dashboard()
     {
         $college  = Auth::guard('college')->user();
-        $students = $college->students()->latest()->get();
+
+        try {
+            $students = $college->students()->latest()->get();
+        } catch (\Throwable $e) {
+            $students = collect();
+        }
 
         $stats = [
             'total'    => $students->count(),
@@ -137,7 +142,14 @@ class CollegeAdminController extends Controller
     public function students(Request $request)
     {
         $college = Auth::guard('college')->user();
-        $query   = $college->students();
+
+        try {
+            $query = $college->students();
+        } catch (\Throwable $e) {
+            $students    = new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 15);
+            $departments = collect();
+            return view('college.students', compact('college', 'students', 'departments'));
+        }
 
         if ($request->filled('search')) {
             $s = $request->search;
