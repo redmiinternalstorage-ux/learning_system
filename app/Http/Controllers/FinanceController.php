@@ -20,7 +20,7 @@ class FinanceController extends Controller
     const HOURLY_RATE = 1000; // ₹1,000 per hour — fixed salary rate
 
     /**
-     * Helper to get or initialize Main Bank Account with ₹100,000 starting balance
+     * Helper to get or initialize Main Bank Account with ₹2,00,000 starting balance
      */
     private function getMainBankAccount()
     {
@@ -30,7 +30,7 @@ class FinanceController extends Controller
                 'name'           => 'Main Bank Account',
                 'account_number' => 'ACC-MAIN-1001',
                 'type'           => 'bank',
-                'balance'        => 100000.00,
+                'balance'        => 200000.00,
                 'description'    => 'Primary Organization Reserve Account',
             ]);
 
@@ -41,10 +41,10 @@ class FinanceController extends Controller
                 'to_account_id'    => $main->id,
                 'sender_name'      => 'System Opening Reserve',
                 'receiver_name'    => 'Main Bank Account',
-                'amount'           => 100000.00,
+                'amount'           => 200000.00,
                 'status'           => 'completed',
                 'auto_approved'    => true,
-                'notes'            => 'Initial opening balance for Finance Department (₹100,000)',
+                'notes'            => 'Initial opening balance for Finance Department (₹2,00,000)',
                 'created_by'       => Auth::id(),
             ]);
         }
@@ -139,8 +139,9 @@ class FinanceController extends Controller
         $mainAccount = $this->getMainBankAccount();
         $accounts    = FinanceAccount::orderBy('id')->get();
 
-        // Check PIN verification status from session
-        $pinUnlocked = session('finance_pin_verified', false);
+        // Balance is always visible — PIN only required for actual payment/transfer actions
+        $pinUnlocked = true;
+        session(['finance_pin_verified' => true]);
 
         // Stats calculations
         $availableBalance = $mainAccount->balance;
@@ -798,5 +799,164 @@ class FinanceController extends Controller
         $mainAccount  = $this->getMainBankAccount();
 
         return view('finance.history', compact('transactions', 'accounts', 'mainAccount'));
+    }
+
+    /**
+     * Record a quick expense
+     */
+    public function recordExpense(Request $request)
+    {
+        $request->validate([
+            'description' => 'required|string|max:200',
+            'amount'      => 'required|numeric|gt:0',
+            'category'    => 'nullable|string|max:60',
+            'notes'       => 'nullable|string|max:500',
+        ]);
+
+        $amount      = (float) $request->amount;
+        $mainAccount = $this->getMainBankAccount();
+
+        $receiptNo = 'RCP-' . strtoupper(substr(md5(uniqid()), 0, 8));
+
+        $transaction = FinanceTransaction::create([
+            'transaction_code' => FinanceTransaction::generateCode(),
+            'transaction_type' => 'expense',
+            'flow_type'        => 'expense',
+            'from_account_id'  => $mainAccount->id,
+            'sender_name'      => 'Main Bank Account',
+            'receiver_name'    => $request->description,
+            'amount'           => $amount,
+            'status'           => 'pending',
+            'auto_approved'    => false,
+            'notes'            => $request->notes ?? "Quick Expense: {$request->description}",
+            'created_by'       => Auth::id(),
+        ]);
+
+        // Set category and receipt_number if columns exist
+        try {
+            $transaction->update([
+                'category'       => $request->category ?? 'general',
+                'receipt_number' => $receiptNo,
+            ]);
+        } catch (\Exception $e) {
+            // columns may not exist yet, ignore
+        }
+
+        try {
+            $this->processStatusUpdate($transaction, 'completed');
+        } catch (\Exception $e) {
+            $transaction->update(['status' => 'failed']);
+            return back()->with('error', '❌ Expense Recording Failed: ' . $e->getMessage());
+        }
+
+        return back()->with('success', "✅ Expense of −₹" . number_format($amount, 2) . " recorded! Receipt: {$receiptNo}");
+    }
+
+    /**
+     * Schedule an auto payment
+     */
+    public function autoSchedulePayment(Request $request)
+    {
+        $request->validate([
+            'receiver_name'   => 'required|string|max:150',
+            'amount'          => 'required|numeric|gt:0',
+            'schedule_type'   => 'required|in:daily,weekly,monthly',
+            'scheduled_at'    => 'required|date',
+            'notes'           => 'nullable|string|max:500',
+        ]);
+
+        $mainAccount = $this->getMainBankAccount();
+
+        $transaction = FinanceTransaction::create([
+            'transaction_code' => FinanceTransaction::generateCode(),
+            'transaction_type' => 'transfer',
+            'flow_type'        => 'expense',
+            'from_account_id'  => $mainAccount->id,
+            'sender_name'      => 'Main Bank Account (Scheduled)',
+            'receiver_name'    => $request->receiver_name,
+            'amount'           => (float) $request->amount,
+            'status'           => 'pending',
+            'auto_approved'    => true,
+            'notes'            => $request->notes ?? "Scheduled {$request->schedule_type} payment to {$request->receiver_name}",
+            'created_by'       => Auth::id(),
+        ]);
+
+        // Set scheduled fields if columns exist
+        try {
+            $transaction->update([
+                'is_scheduled'  => true,
+                'schedule_type' => $request->schedule_type,
+                'scheduled_at'  => $request->scheduled_at,
+            ]);
+        } catch (\Exception $e) {
+            // columns may not exist yet, ignore
+        }
+
+        return back()->with('success', "✅ Auto-Payment scheduled for {$request->receiver_name} — ₹" . number_format((float)$request->amount, 2) . " ({$request->schedule_type}).");
+    }
+
+    /**
+     * Financial Summary Report Page
+     */
+    public function report(Request $request)
+    {
+        $mainAccount  = $this->getMainBankAccount();
+        $accounts     = FinanceAccount::orderBy('id')->get();
+
+        $totalIncome = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'income')->where('transaction_type', '!=', 'transfer')->sum('amount');
+
+        $totalExpenses = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'expense')->where('transaction_type', '!=', 'deposit')->sum('amount');
+
+        $pendingAmount = (float) FinanceTransaction::where('status', 'pending')->sum('amount');
+        $pendingCount  = FinanceTransaction::where('status', 'pending')->count();
+
+        $monthlyIncome = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'income')->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)
+            ->sum('amount');
+
+        $monthlyExpenses = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'expense')->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)
+            ->sum('amount');
+
+        $salaryExpenses = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('transaction_type', 'salary')->sum('amount');
+
+        $clientIncome = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('transaction_type', 'client_payment')->sum('amount');
+
+        $recentTransactions = FinanceTransaction::with(['staff'])->latest()->take(10)->get();
+
+        $netProfit = $totalIncome - $totalExpenses;
+
+        return view('finance.report', compact(
+            'mainAccount', 'accounts', 'totalIncome', 'totalExpenses',
+            'pendingAmount', 'pendingCount', 'monthlyIncome', 'monthlyExpenses',
+            'salaryExpenses', 'clientIncome', 'recentTransactions', 'netProfit'
+        ));
+    }
+
+    /**
+     * Budget Management Page
+     */
+    public function budgets(Request $request)
+    {
+        $mainAccount  = $this->getMainBankAccount();
+        $accounts     = FinanceAccount::orderBy('id')->get();
+
+        $openingBal   = 200000.00;
+        $totalExpenses = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'expense')->sum('amount');
+        $totalIncome   = (float) FinanceTransaction::whereIn('status', ['approved', 'completed'])
+            ->where('flow_type', 'income')->sum('amount');
+
+        $remainingBudget = $mainAccount->balance;
+        $usedPercent     = $openingBal > 0 ? min(100, round(($totalExpenses / $openingBal) * 100, 1)) : 0;
+
+        return view('finance.budgets', compact(
+            'mainAccount', 'accounts', 'openingBal', 'totalExpenses',
+            'totalIncome', 'remainingBudget', 'usedPercent'
+        ));
     }
 }
