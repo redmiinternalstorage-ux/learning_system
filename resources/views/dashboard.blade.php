@@ -196,13 +196,21 @@
                 Quick Actions
             </h3>
             <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-2xs grid grid-cols-2 gap-2 text-xs font-bold text-gray-600">
-                <a href="{{ route('profile') }}" class="p-3 rounded-xl bg-gray-50 hover:bg-emerald-50 hover:text-emerald-600 transition flex flex-col gap-2 items-center text-center">
-                    <i class="fa-solid fa-user-gear text-lg text-emerald-500"></i>
-                    Settings
+                <a href="{{ route('certificates.mine') }}" class="p-3 rounded-xl bg-gray-50 hover:bg-emerald-50 hover:text-emerald-600 transition flex flex-col gap-2 items-center text-center">
+                    <i class="fa-solid fa-award text-lg text-emerald-500"></i>
+                    My Certificates
                 </a>
                 <a href="{{ route('tasks.index') }}" class="p-3 rounded-xl bg-gray-50 hover:bg-emerald-50 hover:text-emerald-600 transition flex flex-col gap-2 items-center text-center">
                     <i class="fa-solid fa-clipboard-list text-lg text-emerald-500"></i>
                     Assignments
+                </a>
+                <a href="{{ route('progress.index') }}" class="p-3 rounded-xl bg-gray-50 hover:bg-emerald-50 hover:text-emerald-600 transition flex flex-col gap-2 items-center text-center">
+                    <i class="fa-solid fa-chart-line text-lg text-emerald-500"></i>
+                    Progress
+                </a>
+                <a href="{{ route('profile') }}" class="p-3 rounded-xl bg-gray-50 hover:bg-emerald-50 hover:text-emerald-600 transition flex flex-col gap-2 items-center text-center">
+                    <i class="fa-solid fa-user-gear text-lg text-emerald-500"></i>
+                    Settings
                 </a>
             </div>
         </div>
