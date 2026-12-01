@@ -12,7 +12,7 @@ services:
         value: production
       - key: APP_DEBUG
       
-        value: "false"
+        value: "true"
       - key: APP_KEY
         generateValue: true
       # PostgreSQL external DB — permanent, never resets
@@ -32,7 +32,7 @@ services:
         value: require
       # Render URL — required for HTTPS session cookies
       - key: APP_URL
-        value: https://learning-system-4.onrender.com
+        value: https://learning-system-1-ba9g.onrender.com
       # Email — Render free plan blocks SMTP ports, so mail goes via Brevo's HTTPS API.
       # Set BREVO_API_KEY in the Render dashboard (Environment tab).
       - key: MAIL_MAILER
