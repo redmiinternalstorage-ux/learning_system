@@ -129,9 +129,15 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $hadAdminAccess = Auth::check() && Auth::user()->hasAdminAccess();
+        session()->forget('active_department');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        // Admin/Staff/Finance should land on admin login, not student login
+        if ($hadAdminAccess) {
+            return redirect()->route('admin.login')->with('success', 'You have been logged out.');
+        }
         return redirect('/login');
     }
 
