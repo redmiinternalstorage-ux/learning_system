@@ -32,7 +32,7 @@ fi
 printf 'APP_NAME="Learning Curve"\n'
 printf 'APP_ENV=production\n'
 printf 'APP_KEY="%s"\n'    "${APP_KEY:-}"
-printf 'APP_DEBUG=false\n'
+printf 'APP_DEBUG=%s\n'  "${APP_DEBUG:-false}"
 printf 'APP_URL="%s"\n'    "${APP_URL:-http://localhost}"
 printf 'LOG_CHANNEL=stderr\n'
 printf 'LOG_LEVEL=error\n'
@@ -53,7 +53,7 @@ printf 'BROADCAST_CONNECTION=log\n'
 printf 'FILESYSTEM_DISK=local\n'
 printf 'QUEUE_CONNECTION=sync\n'
 printf 'CACHE_STORE=file\n'
-printf 'MAIL_MAILER=log\n'
+printf 'MAIL_MAILER=%s\n'           "${MAIL_MAILER:-log}"
 printf 'MAIL_FROM_ADDRESS="chatzonehelp@gmail.com"\n'
 printf 'MAIL_FROM_NAME="Learning Curve"\n'
 printf 'RESEND_API_KEY="%s"\n' "${RESEND_API_KEY:-}"
