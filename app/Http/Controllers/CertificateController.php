@@ -71,7 +71,8 @@ class CertificateController extends Controller
     }
 
     /**
-     * Check if the authenticated student has completed all tasks in a course.
+     * Check if the authenticated student has completed the course.
+     * Task-based: all tasks graded. Video-based (no tasks): progress 100%.
      */
     private function checkCompletion(Course $course): bool
     {
@@ -83,8 +84,12 @@ class CertificateController extends Controller
 
         $taskIds = $course->tasks()->pluck('id');
 
+        // Video-only course (no tasks) — completed when progress is 100%
         if ($taskIds->isEmpty()) {
-            return false;
+            $progress = (int) $user->courses()
+                ->where('course_id', $course->id)
+                ->first()?->pivot->progress ?? 0;
+            return $progress >= 100;
         }
 
         $gradedCount = TaskSubmission::where('user_id', $user->id)
@@ -155,6 +160,85 @@ class CertificateController extends Controller
         $pdf->setPaper('A4', 'landscape');
 
         return $pdf->download('certificate-' . str($course->title)->slug() . '.pdf');
+    }
+
+    /**
+     * My Certificates — all completed courses with view/download actions.
+     */
+    public function myCertificates()
+    {
+        $user     = Auth::user();
+        $courses  = $user->courses()->get();
+
+        $certificates = collect();
+        $inProgress   = collect();
+
+        foreach ($courses as $course) {
+            if ($this->checkCompletion($course)) {
+                $taskIds  = $course->tasks()->pluck('id');
+                $lastGraded = TaskSubmission::where('user_id', $user->id)
+                    ->whereIn('task_id', $taskIds)
+                    ->where('status', 'graded')
+                    ->latest('updated_at')
+                    ->first();
+
+                $certificates->push([
+                    'course'        => $course,
+                    'completed_on'  => $lastGraded
+                        ? \Carbon\Carbon::parse($lastGraded->updated_at)->format('d F Y')
+                        : now()->format('d F Y'),
+                    'hours'        => $course->duration_hours,
+                    'instructor'   => $course->instructor_name,
+                ]);
+            } elseif (($course->pivot->progress ?? 0) > 0) {
+                $inProgress->push($course);
+            }
+        }
+
+        return view('certificates.mine', compact('certificates', 'inProgress'));
+    }
+
+    /**
+     * Mark a video-based course (no tasks) as completed by the student.
+     * Instantly awards the certificate and notifies via email.
+     */
+    public function completeVideo(Request $request, Course $course)
+    {
+        $user = Auth::user();
+
+        if (!$user->courses()->where('course_id', $course->id)->exists()) {
+            return back()->with('error', 'You must be enrolled in this course first.');
+        }
+
+        // Only allow for video-only courses (no tasks)
+        if ($course->tasks()->exists()) {
+            return back()->with('error', 'This course has assignments — complete and pass all of them to earn your certificate.');
+        }
+
+        // Set progress to 100% — completes the course
+        $user->courses()->updateExistingPivot($course->id, ['progress' => 100]);
+
+        // Send certificate email instantly
+        try {
+            \App\Helpers\MailLogger::log(
+                'course_certificate',
+                $user->email,
+                $user->name,
+                $user->id,
+                fn() => new \App\Mail\CourseCertificateMail(
+                    $user,
+                    $course,
+                    now()->format('d F Y'),
+                    route('certificates.download', $course)
+                ),
+                'system:video_complete'
+            );
+        } catch (\Throwable $e) {
+            // Mail failure should not block the certificate
+        }
+
+        return redirect()->route('certificates.mine')
+            ->with('success', '🎉 Congratulations! You completed "' . $course->title . '". Your certificate is ready!');
     }
 
     /**
