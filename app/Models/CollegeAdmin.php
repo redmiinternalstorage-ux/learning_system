@@ -42,8 +42,14 @@ class CollegeAdmin extends Authenticatable
     /** Count students by status */
     public function studentsCount(string $status = null): int
     {
-        $q = $this->students();
-        if ($status) $q->where('status', $status);
-        return $q->count();
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('campus_students')) return 0;
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id')) return 0;
+            $q = $this->students();
+            if ($status) $q->where('status', $status);
+            return $q->count();
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 }
