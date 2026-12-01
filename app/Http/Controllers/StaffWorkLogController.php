@@ -16,6 +16,101 @@ class StaffWorkLogController extends Controller
 {
     const DAILY_RATE = 1000; // ₹1,000 per day (Day-Wise Payout)
 
+    /** Live work session status (JSON) */
+    public function status()
+    {
+        $user = Auth::user();
+        $active = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())
+            ->whereNotNull('clock_in')
+            ->whereNull('clock_out')
+            ->first();
+
+        return response()->json([
+            'ok'      => true,
+            'clocked_in'  => (bool) $active,
+            'clock_in_at' => $active?->clock_in?->toIso8601String(),
+            'today_present' => (bool) StaffWorkLog::where('user_id', $user->id)
+                ->whereDate('work_date', today())->where('status', 'present')->exists(),
+        ]);
+    }
+
+    /** Clock In — start a work session for today */
+    public function clockIn(Request $request)
+    {
+        $user = Auth::user();
+
+        $active = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())
+            ->whereNotNull('clock_in')
+            ->whereNull('clock_out')
+            ->first();
+
+        if ($active) {
+            if ($request->wantsJson()) {
+                return response()->json(['ok' => false, 'message' => 'Already clocked in.']);
+            }
+            return back()->with('info', 'You are already clocked in.');
+        }
+
+        $log = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())->first();
+
+        if ($log) {
+            $log->update(['clock_in' => now(), 'status' => 'present', 'marked_at' => now()]);
+        } else {
+            StaffWorkLog::create([
+                'user_id'   => $user->id,
+                'work_date' => today(),
+                'clock_in'  => now(),
+                'status'    => 'present',
+                'marked_at' => now(),
+            ]);
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['ok' => true, 'message' => '✅ Clocked in at ' . now()->format('h:i A')]);
+        }
+        return back()->with('success', '✅ Clocked in at ' . now()->format('h:i A'));
+    }
+
+    /** Clock Out — end the running work session */
+    public function clockOut(Request $request)
+    {
+        $user = Auth::user();
+
+        $active = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())
+            ->whereNotNull('clock_in')
+            ->whereNull('clock_out')
+            ->first();
+
+        if (!$active) {
+            if ($request->wantsJson()) {
+                return response()->json(['ok' => false, 'message' => 'No active session to clock out.']);
+            }
+            return back()->with('error', 'No active session to clock out.');
+        }
+
+        $seconds = max(0, now()->diffInSeconds($active->clock_in));
+        $active->update([
+            'clock_out'        => now(),
+            'duration_seconds' => $seconds,
+        ]);
+
+        $duration = gmdate('H:i:s', $seconds);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'ok'       => true,
+                'message'  => '✅ Clocked out. Session saved.',
+                'seconds'  => $seconds,
+                'duration' => $duration,
+            ]);
+        }
+        return back()->with('success', "✅ Clocked out. Session: {$duration}");
+    }
+
     /** Staff Portal Dashboard */
     public function dashboard()
     {
