@@ -25,6 +25,14 @@ class CollegeAdmin extends Authenticatable
 
     public function students()
     {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id')) {
+                // Column not yet migrated — return empty collection safely
+                return $this->hasMany(CampusStudent::class, 'college_admin_id')->whereRaw('1=0');
+            }
+        } catch (\Throwable $e) {
+            return $this->hasMany(CampusStudent::class, 'college_admin_id')->whereRaw('1=0');
+        }
         return $this->hasMany(CampusStudent::class, 'college_admin_id');
     }
 
