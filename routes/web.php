@@ -76,6 +76,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/progress', [\App\Http\Controllers\ProgressController::class, 'index'])->name('progress.index');
 
     // Certificates & Demo Certificates
+    Route::get('/my-certificates',                         [\App\Http\Controllers\CertificateController::class, 'myCertificates'])->name('certificates.mine');
+    Route::post('/courses/{course}/complete-video',        [\App\Http\Controllers\CertificateController::class, 'completeVideo'])->name('courses.complete-video');
     Route::get('/certificates/{course}/view',     [\App\Http\Controllers\CertificateController::class, 'view'])->name('certificates.view');
     Route::get('/certificates/{course}/download', [\App\Http\Controllers\CertificateController::class, 'download'])->name('certificates.download');
     Route::get('/demo-certificates',              [\App\Http\Controllers\CertificateController::class, 'demoIndex'])->name('certificates.demo');
@@ -279,6 +281,7 @@ Route::middleware(['auth', 'finance'])->prefix('finance')->name('finance.')->gro
     Route::post('/expense',                             [\App\Http\Controllers\FinanceController::class, 'recordExpense'])->name('expense');
     Route::post('/schedule-payment',                    [\App\Http\Controllers\FinanceController::class, 'autoSchedulePayment'])->name('schedule-payment');
     Route::get('/report',                               [\App\Http\Controllers\FinanceController::class, 'report'])->name('report');
+    Route::get('/budgets',                              [\App\Http\Controllers\FinanceController::class, 'budgets'])->name('budgets');
 });
 
 // ══════════════════════════════════════════════════════════════
