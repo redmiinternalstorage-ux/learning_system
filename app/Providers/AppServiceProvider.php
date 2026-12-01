@@ -24,18 +24,6 @@ class AppServiceProvider extends ServiceProvider
             new \App\Mail\Transport\BrevoTransport((string) ($config['key'] ?? config('services.brevo.key', '')))
         );
 
-        // ── Auto-ensure college_admin_id column exists (safe runtime fix) ──
-        try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('campus_students')
-                && !\Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id')) {
-                \Illuminate\Support\Facades\Schema::table('campus_students', function ($table) {
-                    $table->unsignedBigInteger('college_admin_id')->nullable();
-                });
-            }
-        } catch (\Throwable $e) {
-            // ignore — will be handled per-request
-        }
-
         // Cache invalidation hooks on CUD events
         \App\Models\User::saved(fn() => \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats'));
         \App\Models\User::deleted(fn() => \Illuminate\Support\Facades\Cache::forget('admin_dashboard_stats'));
