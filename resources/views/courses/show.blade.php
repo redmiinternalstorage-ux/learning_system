@@ -300,10 +300,38 @@
                         <div class="w-full py-3.5 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800 font-bold text-xs uppercase tracking-wider text-center mb-3 flex items-center justify-center gap-2">
                             <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i> You are enrolled
                         </div>
+
+                        {{-- Video-only course: Complete & Get Certificate instantly --}}
+                        @php
+                            $myProgress = (int) (Auth::user()->courses()->where('course_id', $course->id)->first()?->pivot->progress ?? 0);
+                        @endphp
+                        @if($tasks->isEmpty() && $myProgress < 100)
+                        <form method="POST" action="{{ route('courses.complete-video', $course) }}"
+                              onsubmit="return confirm('Have you finished watching the full video? Your certificate will be issued instantly.')">
+                            @csrf
+                            <button type="submit"
+                                    class="w-full py-3.5 rounded-xl mb-3 font-bold text-xs uppercase tracking-wider text-white transition-all duration-200 shadow-md flex items-center justify-center gap-2"
+                                    style="background:linear-gradient(135deg,#f59e0b,#d97706)">
+                                <i class="fa-solid fa-award"></i> Video Completed — Get Certificate
+                            </button>
+                        </form>
+                        <p class="text-center text-amber-600 text-[10px] font-semibold mb-3 flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-circle-info"></i> Finished the video? Click above to earn your certificate instantly.
+                        </p>
+                        @elseif($myProgress >= 100)
+                        <a href="{{ route('certificates.mine') }}"
+                           class="w-full py-3.5 rounded-xl mb-3 font-bold text-xs uppercase tracking-wider text-white text-center flex items-center justify-center gap-2 shadow-md transition"
+                           style="background:linear-gradient(135deg,#f59e0b,#d97706)">
+                            <i class="fa-solid fa-award"></i> View My Certificate
+                        </a>
+                        @endif
+
+                        @if($tasks->isNotEmpty())
                         <a href="{{ route('tasks.index') }}"
                            class="w-full py-3 rounded-xl border border-emerald-200 text-emerald-650 font-bold text-xs uppercase tracking-wider text-center hover:bg-emerald-50/50 transition-all duration-200 flex items-center justify-center gap-2 mb-3 shadow-3xs">
                             <i class="fa-solid fa-file-pen"></i> View Assignments
                         </a>
+                        @endif
                         <form method="POST" action="{{ route('courses.unenroll', $course) }}">
                             @csrf
                             <button type="submit" onclick="return confirm('Unenroll from this course?')"
