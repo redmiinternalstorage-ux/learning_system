@@ -13,6 +13,21 @@ use Illuminate\Support\Facades\Hash;
 
 class CollegeAdminController extends Controller
 {
+    // ── Runtime: ensure college_admin_id exists ────────────────
+    private function ensureCollegeAdminIdColumn(): void
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('campus_students')
+                && !\Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id')) {
+                \Illuminate\Support\Facades\Schema::table('campus_students', function ($table) {
+                    $table->unsignedBigInteger('college_admin_id')->nullable()->after('id');
+                });
+            }
+        } catch (\Throwable $e) {
+            // ignore — column already exists or no permission
+        }
+    }
+
     // ── Auth: Show Login ───────────────────────────────────────
     public function showLogin()
     {
@@ -148,6 +163,7 @@ class CollegeAdminController extends Controller
     // ── Students: Add Manually ─────────────────────────────────
     public function addStudent(Request $request)
     {
+        $this->ensureCollegeAdminIdColumn();
         $college = Auth::guard('college')->user();
 
         $request->validate([
@@ -162,20 +178,26 @@ class CollegeAdminController extends Controller
             'college_email.unique' => 'This email is already registered.',
         ]);
 
-        CampusStudent::create([
-            'name'             => $request->name,
-            'college_email'    => strtolower($request->college_email),
-            'password'         => Hash::make($request->password),
-            'college_name'     => $college->college_name,
-            'student_id'       => $request->student_id,
-            'department'       => $request->department,
-            'semester'         => $request->semester,
-            'phone'            => $request->phone,
-            'status'           => 'approved',          // auto-approved by college admin
-            'email_verified'   => true,                // college admin vouches
-            'college_admin_id' => $college->id,
-            'approved_at'      => now(),
-        ]);
+        $data = [
+            'name'           => $request->name,
+            'college_email'  => strtolower($request->college_email),
+            'password'       => Hash::make($request->password),
+            'college_name'   => $college->college_name,
+            'student_id'     => $request->student_id,
+            'department'     => $request->department,
+            'semester'       => $request->semester,
+            'phone'          => $request->phone,
+            'status'         => 'approved',
+            'email_verified' => true,
+            'approved_at'    => now(),
+        ];
+
+        // Only set college_admin_id if column exists
+        if (\Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id')) {
+            $data['college_admin_id'] = $college->id;
+        }
+
+        CampusStudent::create($data);
 
         return back()->with('success', '✅ Student added and approved successfully!');
     }
@@ -183,6 +205,7 @@ class CollegeAdminController extends Controller
     // ── Students: Bulk Import (CSV) ────────────────────────────
     public function importStudents(Request $request)
     {
+        $this->ensureCollegeAdminIdColumn();
         $college = Auth::guard('college')->user();
         $request->validate([
             'csv_file' => 'required|file|mimes:csv,txt|max:2048',
@@ -208,20 +231,23 @@ class CollegeAdminController extends Controller
             if (CampusStudent::where('college_email', $email)->exists()) { $skipped++; continue; }
 
             try {
-                CampusStudent::create([
-                    'name'             => $name,
-                    'college_email'    => $email,
-                    'password'         => Hash::make($data['password'] ?? 'password123'),
-                    'college_name'     => $college->college_name,
-                    'student_id'       => trim($data['student_id'] ?? $data['roll_no'] ?? ''),
-                    'department'       => trim($data['department'] ?? $data['dept'] ?? ''),
-                    'semester'         => trim($data['semester'] ?? $data['sem'] ?? ''),
-                    'phone'            => trim($data['phone'] ?? ''),
-                    'status'           => 'approved',
-                    'email_verified'   => true,
-                    'college_admin_id' => $college->id,
-                    'approved_at'      => now(),
-                ]);
+                $rowData = [
+                    'name'           => $name,
+                    'college_email'  => $email,
+                    'password'       => Hash::make($data['password'] ?? 'password123'),
+                    'college_name'   => $college->college_name,
+                    'student_id'     => trim($data['student_id'] ?? $data['roll_no'] ?? ''),
+                    'department'     => trim($data['department'] ?? $data['dept'] ?? ''),
+                    'semester'       => trim($data['semester'] ?? $data['sem'] ?? ''),
+                    'phone'          => trim($data['phone'] ?? ''),
+                    'status'         => 'approved',
+                    'email_verified' => true,
+                    'approved_at'    => now(),
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id')) {
+                    $rowData['college_admin_id'] = $college->id;
+                }
+                CampusStudent::create($rowData);
                 $added++;
             } catch (\Throwable $e) {
                 $errors[] = "Row " . ($i + 2) . ": " . $e->getMessage();
