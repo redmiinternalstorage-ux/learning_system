@@ -62,7 +62,9 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
         </a>
         <a href="{{ route('college.students') }}" class="nav-item {{ request()->routeIs('college.students*') ? 'active' : '' }}">
             <i class="nav-icon fa-solid fa-users"></i> Students
-            @php $pendingCount = Auth::guard('college')->user()->studentsCount('pending'); @endphp
+        @php 
+            try { $pendingCount = Auth::guard('college')->user()->studentsCount('pending'); } catch(\Throwable $e) { $pendingCount = 0; }
+        @endphp
             @if($pendingCount > 0)
             <span class="ml-auto text-[8px] font-black bg-indigo-500 text-white px-1.5 py-0.5 rounded-full">{{ $pendingCount }}</span>
             @endif
@@ -74,19 +76,26 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
         <div class="my-3 border-t border-indigo-900/40"></div>
         <p class="section-label px-2 mb-2">Quick Stats</p>
         <div class="mx-1 rounded-2xl p-3.5 space-y-2.5" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08)">
-            @php $college = Auth::guard('college')->user(); @endphp
-            <div class="flex justify-between items-center">
-                <span class="text-[10px] font-bold text-indigo-300">Total Students</span>
-                <span class="text-white font-black text-sm font-outfit">{{ $college->studentsCount() }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-                <span class="text-[10px] font-bold text-indigo-300">Approved</span>
-                <span class="text-emerald-400 font-black text-sm font-outfit">{{ $college->studentsCount('approved') }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-                <span class="text-[10px] font-bold text-indigo-300">Pending</span>
-                <span class="text-amber-400 font-black text-sm font-outfit">{{ $college->studentsCount('pending') }}</span>
-            </div>
+            @php 
+            try { $college = Auth::guard('college')->user(); } catch(\Throwable $e) { $college = null; }
+        @endphp
+        @if($college)
+        <div class="flex justify-between items-center">
+            <span class="text-[10px] font-bold text-indigo-300">Total Students</span>
+            @php try { $ct = $college->studentsCount(); } catch(\Throwable $e) { $ct = 0; } @endphp
+            <span class="text-white font-black text-sm font-outfit">{{ $ct }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+            <span class="text-[10px] font-bold text-indigo-300">Approved</span>
+            @php try { $ca = $college->studentsCount('approved'); } catch(\Throwable $e) { $ca = 0; } @endphp
+            <span class="text-emerald-400 font-black text-sm font-outfit">{{ $ca }}</span>
+        </div>
+        <div class="flex justify-between items-center">
+            <span class="text-[10px] font-bold text-indigo-300">Pending</span>
+            @php try { $cp = $college->studentsCount('pending'); } catch(\Throwable $e) { $cp = 0; } @endphp
+            <span class="text-amber-400 font-black text-sm font-outfit">{{ $cp }}</span>
+        </div>
+        @endif
         </div>
     </nav>
 
