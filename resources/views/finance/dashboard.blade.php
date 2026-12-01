@@ -590,13 +590,17 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
     </div>
     <form id="expenseForm" class="space-y-4" onsubmit="requirePinThen(event,this)">
       @csrf
-      <input type="hidden" name="_action_url" value="{{ route('finance.client-payment') }}">
-      <div><label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Expense Title *</label><input type="text" name="client_name" required placeholder="e.g. Office Supplies" class="fin-inp"></div>
-      <div><label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Amount (₹)</label><div class="relative"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-600 font-bold">−₹</span><input type="number" name="amount" step="0.01" min="1" required placeholder="5000" class="fin-inp pl-10"></div></div>
-      <div class="grid grid-cols-2 gap-4">
-        <div><label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Status</label><select name="status" class="fin-inp text-xs"><option value="completed">Completed</option><option value="approved">Approved</option><option value="pending">Pending</option></select></div>
-        <div class="flex items-end pb-1"><label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="auto_approve" value="1" checked class="w-4 h-4 accent-rose-600"><span class="text-xs text-slate-600 font-semibold">Auto-Approve</span></label></div>
+      <input type="hidden" name="_action_url" value="{{ route('finance.expense') }}">
+      <div><label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Expense Title *</label><input type="text" name="description" required placeholder="e.g. Office Supplies" class="fin-inp"></div>
+      <div>
+        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Category</label>
+        <select name="category" class="fin-inp text-xs">
+          @foreach(['general'=>'General','operations'=>'Operations','infrastructure'=>'Infrastructure','marketing'=>'Marketing','hr'=>'HR & Admin','it'=>'IT & Tech'] as $k=>$v)
+          <option value="{{ $k }}">{{ $v }}</option>
+          @endforeach
+        </select>
       </div>
+      <div><label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Amount (₹)</label><div class="relative"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-600 font-bold">−₹</span><input type="number" name="amount" step="0.01" min="1" required placeholder="5000" class="fin-inp pl-10"></div></div>
       <div><label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Notes</label><textarea name="notes" rows="2" placeholder="Description..." class="fin-inp"></textarea></div>
       <button type="submit" class="w-full py-3 rounded-2xl font-bold text-white grad-rose shadow-lg hover:opacity-90 transition text-sm"><i class="fa-solid fa-circle-minus"></i> Record Expense</button>
     </form>
