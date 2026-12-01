@@ -50,6 +50,10 @@ return [
             'driver' => 'session',
             'provider' => 'college_admins',
         ],
+        'staff' => [
+            'driver' => 'session',
+            'provider' => 'staff',
+        ],
     ],
 
     /*
@@ -81,6 +85,10 @@ return [
         'college_admins' => [
             'driver' => 'eloquent',
             'model' => \App\Models\CollegeAdmin::class,
+        ],
+        'staff' => [
+            'driver' => 'eloquent',
+            'model' => env('AUTH_MODEL', User::class),
         ],
     ],
 
