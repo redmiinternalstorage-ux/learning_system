@@ -167,6 +167,29 @@ class ChatController extends Controller
         return view('admin.chat.show', compact('messages', 'sessionId', 'student', 'status', 'staffList'));
     }
 
+    // ── Admin/Staff: send a message in a chat session ─────────────────────
+    public function adminSend(Request $request, string $sessionId)
+    {
+        $request->validate(['message' => 'required|string|max:2000']);
+
+        $exists = ChatMessage::where('session_id', $sessionId)->exists();
+        if (!$exists) {
+            return back()->with('error', 'Chat session not found.');
+        }
+
+        ChatMessage::create([
+            'session_id' => $sessionId,
+            'user_id'    => ChatMessage::where('session_id', $sessionId)->where('is_admin', false)->value('user_id'),
+            'admin_id'   => Auth::id(),
+            'is_admin'   => true,
+            'message'    => $request->message,
+            'is_read'    => false,
+            'chat_status' => 'active',
+        ]);
+
+        return back()->with('success', 'Message sent.');
+    }
+
     // ── Admin/Staff: transfer/move chat to another staff member ──────────
     public function transferChat(Request $request, string $sessionId)
     {
