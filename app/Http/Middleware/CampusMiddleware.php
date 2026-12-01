@@ -10,18 +10,24 @@ class CampusMiddleware
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!Auth::guard('campus')->check()) {
-            return redirect()->route('campus.login')->with('error', 'Please login to access the Campus Portal.');
-        }
+        try {
+            if (!Auth::guard('campus')->check()) {
+                return redirect()->route('campus.login')->with('error', 'Please login to access the Campus Portal.');
+            }
 
-        $student = Auth::guard('campus')->user();
+            $student = Auth::guard('campus')->user();
 
-        if (!$student->isApproved()) {
-            Auth::guard('campus')->logout();
+            if (!$student || !$student->isApproved()) {
+                Auth::guard('campus')->logout();
+                return redirect()->route('campus.login')
+                    ->with('error', 'Your campus account is not approved yet. Please wait for admin approval.');
+            }
+
+            return $next($request);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('CampusMiddleware error: ' . $e->getMessage());
             return redirect()->route('campus.login')
-                ->with('error', 'Your campus account is not approved yet. Please wait for admin approval.');
+                ->with('error', 'Campus portal error. Please try logging in again.');
         }
-
-        return $next($request);
     }
 }
