@@ -275,6 +275,10 @@ Route::middleware(['auth', 'finance'])->prefix('finance')->name('finance.')->gro
     Route::post('/verify-action-pin',                   [\App\Http\Controllers\FinanceController::class, 'verifyActionPin'])->name('verify-action-pin');
     Route::get('/history',                              [\App\Http\Controllers\FinanceController::class, 'history'])->name('history');
     Route::post('/export-sheet',                        [\App\Http\Controllers\FinanceController::class, 'exportSheet'])->name('export-sheet');
+    // New routes
+    Route::post('/expense',                             [\App\Http\Controllers\FinanceController::class, 'recordExpense'])->name('expense');
+    Route::post('/schedule-payment',                    [\App\Http\Controllers\FinanceController::class, 'autoSchedulePayment'])->name('schedule-payment');
+    Route::get('/report',                               [\App\Http\Controllers\FinanceController::class, 'report'])->name('report');
 });
 
 // ══════════════════════════════════════════════════════════════
