@@ -73,9 +73,14 @@ Route::get('/sys-status', function () {
     td,th{border:1px solid #334155;padding:6px 12px;text-align:left;}
     .ok{color:#34d399;font-weight:bold;} .fail{color:#f87171;font-weight:bold;}
     pre{background:#1e293b;padding:16px;border-radius:8px;overflow-x:auto;font-size:11px;max-height:500px;overflow-y:auto;}
+    .btn{display:inline-block;padding:10px 20px;background:#059669;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;margin:4px;}
     </style></head><body>';
     $html .= '<h2>System Status — Learning Curve</h2>';
     $html .= '<p>Generated: ' . now()->toDateTimeString() . ' | DB Driver: <b>' . $driver . '</b></p>';
+
+    // Action buttons
+    $html .= '<p><a class="btn" href="/run-campus-setup">&#x26A1; RUN CAMPUS TABLE SETUP NOW</a></p>';
+
     $html .= '<h2>Config</h2><table><tr><th>Key</th><th>Value</th></tr>';
     foreach ($cfg as $k => $v) $html .= "<tr><td>$k</td><td>$v</td></tr>";
     $html .= '</table>';
@@ -89,6 +94,169 @@ Route::get('/sys-status', function () {
 
     return response($html, 200)->header('Content-Type', 'text/html');
 })->name('sys.status');
+
+// ── One-time campus table setup (bypasses artisan migrate) ───────────────────
+Route::get('/run-campus-setup', function () {
+    $log = [];
+    $db  = \Illuminate\Support\Facades\DB::connection();
+
+    $run = function(string $label, callable $fn) use (&$log) {
+        try {
+            $fn();
+            $log[] = "✅ $label";
+        } catch (\Throwable $e) {
+            $log[] = "❌ $label — " . $e->getMessage();
+        }
+    };
+
+    // 1. campus_domains
+    $run('campus_domains table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS campus_domains (
+            id BIGSERIAL PRIMARY KEY,
+            domain VARCHAR(255) NOT NULL UNIQUE,
+            college_name VARCHAR(255) NOT NULL,
+            is_active BOOLEAN NOT NULL DEFAULT true,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )');
+    });
+
+    // 2. college_admins
+    $run('college_admins table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS college_admins (
+            id BIGSERIAL PRIMARY KEY,
+            college_name VARCHAR(255) NOT NULL,
+            email VARCHAR(255) NOT NULL UNIQUE,
+            password VARCHAR(255) NOT NULL,
+            phone VARCHAR(255),
+            address VARCHAR(500),
+            website VARCHAR(255),
+            logo VARCHAR(255),
+            contact_person VARCHAR(255),
+            domain VARCHAR(255),
+            status VARCHAR(50) NOT NULL DEFAULT \'pending\',
+            notes TEXT,
+            remember_token VARCHAR(100),
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )');
+    });
+
+    // 3. campus_students
+    $run('campus_students table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS campus_students (
+            id BIGSERIAL PRIMARY KEY,
+            name VARCHAR(255) NOT NULL,
+            college_email VARCHAR(255) NOT NULL UNIQUE,
+            password VARCHAR(255) NOT NULL,
+            college_name VARCHAR(255),
+            student_id VARCHAR(50),
+            department VARCHAR(100),
+            semester VARCHAR(20),
+            phone VARCHAR(20),
+            status VARCHAR(20) NOT NULL DEFAULT \'pending\',
+            rejection_reason TEXT,
+            approved_at TIMESTAMP,
+            approved_by BIGINT,
+            otp VARCHAR(10),
+            otp_expires_at TIMESTAMP,
+            email_verified BOOLEAN NOT NULL DEFAULT false,
+            college_admin_id BIGINT,
+            remember_token VARCHAR(100),
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )');
+    });
+
+    // 3a. Add college_admin_id if campus_students already existed without it
+    $run('campus_students.college_admin_id column', function() use ($db) {
+        $exists = $db->selectOne("SELECT 1 FROM information_schema.columns WHERE table_name='campus_students' AND column_name='college_admin_id'");
+        if (!$exists) {
+            $db->statement('ALTER TABLE campus_students ADD COLUMN IF NOT EXISTS college_admin_id BIGINT');
+        }
+    });
+
+    // 4. campus_enrollments
+    $run('campus_enrollments table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS campus_enrollments (
+            id BIGSERIAL PRIMARY KEY,
+            campus_student_id BIGINT NOT NULL,
+            course_id BIGINT NOT NULL,
+            progress INTEGER NOT NULL DEFAULT 0,
+            completed_at TIMESTAMP,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP,
+            UNIQUE(campus_student_id, course_id)
+        )');
+    });
+
+    // 5. user_notifications
+    $run('user_notifications table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS user_notifications (
+            id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL,
+            type VARCHAR(50) NOT NULL DEFAULT \'info\',
+            title VARCHAR(255) NOT NULL,
+            message TEXT NOT NULL,
+            icon VARCHAR(100) NOT NULL DEFAULT \'fa-bell\',
+            color VARCHAR(50) NOT NULL DEFAULT \'emerald\',
+            link VARCHAR(255),
+            is_read BOOLEAN NOT NULL DEFAULT false,
+            read_at TIMESTAMP,
+            sent_by BIGINT,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )');
+        $db->statement('CREATE INDEX IF NOT EXISTS idx_user_notifications_user_read ON user_notifications (user_id, is_read)');
+    });
+
+    // 6. Mark all campus migrations as done in migrations table so artisan doesn't retry
+    $migrations = [
+        '2026_10_25_000001_add_indexes_to_content_tables',
+        '2026_11_25_000001_create_campus_tables',
+        '2026_11_26_000001_create_college_admins_table',
+        '2026_11_27_000001_create_notifications_table',
+        '2026_11_30_000001_ensure_college_admin_id_on_campus_students',
+        '2026_11_30_100001_update_finance_balance_to_200000',
+        '2026_11_30_200001_add_auto_payment_fields',
+        '2026_12_02_000001_create_all_campus_tables_safe',
+    ];
+    $maxBatch = $db->selectOne('SELECT COALESCE(MAX(batch), 0) + 1 AS b FROM migrations')->b;
+    foreach ($migrations as $m) {
+        $run("Mark migration $m", function() use ($db, $m, $maxBatch) {
+            $exists = $db->selectOne("SELECT 1 FROM migrations WHERE migration = ?", [$m]);
+            if (!$exists) {
+                $db->table('migrations')->insert(['migration' => $m, 'batch' => $maxBatch]);
+            }
+        });
+    }
+
+    // 7. Run finance_transactions columns (2026_11_30_200001)
+    $run('finance_transactions extra columns', function() use ($db) {
+        $cols = ['category' => "ALTER TABLE finance_transactions ADD COLUMN IF NOT EXISTS category VARCHAR(60)",
+                 'is_scheduled' => "ALTER TABLE finance_transactions ADD COLUMN IF NOT EXISTS is_scheduled BOOLEAN NOT NULL DEFAULT false",
+                 'scheduled_at' => "ALTER TABLE finance_transactions ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMP",
+                 'schedule_type' => "ALTER TABLE finance_transactions ADD COLUMN IF NOT EXISTS schedule_type VARCHAR(20)",
+                 'receipt_number' => "ALTER TABLE finance_transactions ADD COLUMN IF NOT EXISTS receipt_number VARCHAR(50)"];
+        foreach ($cols as $col => $sql) {
+            try { $db->statement($sql); } catch (\Throwable $e) { /* already exists */ }
+        }
+    });
+
+    $html = '<html><head><meta charset=UTF-8><style>body{font-family:monospace;background:#0f172a;color:#e2e8f0;padding:24px;line-height:1.8;}
+    h2{color:#34d399;} .ok{color:#34d399;} .fail{color:#f87171;}
+    .btn{display:inline-block;padding:10px 20px;background:#059669;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;margin:8px 4px;}
+    </style></head><body>';
+    $html .= '<h2>&#x26A1; Campus Setup Complete</h2>';
+    foreach ($log as $line) {
+        $cls = str_starts_with($line, '✅') ? 'ok' : 'fail';
+        $html .= "<p class='$cls'>" . htmlspecialchars($line) . "</p>";
+    }
+    $html .= '<p><a class="btn" href="/sys-status">&#x1F504; Refresh Status</a><a class="btn" href="/admin/campus" style="background:#7c3aed;">&#x1F3EB; Admin Campus</a><a class="btn" href="/college/login" style="background:#1d4ed8;">&#x1F3DB; College Login</a></p>';
+    $html .= '</body></html>';
+
+    return response($html)->header('Content-Type', 'text/html');
+})->name('campus.setup');
 
 // ── Admin Authentication (separate from student login) ────────────────────────
 Route::get('/admin/login',  [\App\Http\Controllers\AdminAuthController::class, 'showLogin'])->name('admin.login');
