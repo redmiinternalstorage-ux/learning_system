@@ -316,6 +316,9 @@
                 <span class="ml-auto text-[8px] font-black bg-indigo-500 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $collegePending }}</span>
                 @endif
             </a>
+            <a href="{{ route('admin.staff.holidays.index') }}" class="nav-item {{ request()->routeIs('admin.staff.holidays*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-calendar-days text-sky-500"></i> Staff Holidays
+            </a>
             @endif
             <div class="my-3 border-t border-slate-100"></div>
             <p class="section-label px-2 mb-2">Live Stats</p>
