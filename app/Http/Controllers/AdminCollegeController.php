@@ -58,7 +58,6 @@ class AdminCollegeController extends Controller
             'contact_person' => 'nullable|string|max:255',
             'phone'          => 'nullable|string|max:20',
             'address'        => 'nullable|string|max:500',
-            'website'        => 'nullable|url|max:255',
             'domain'         => 'nullable|string|max:100',
             'status'         => 'required|in:pending,active,inactive',
         ]);
