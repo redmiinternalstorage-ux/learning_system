@@ -12,11 +12,34 @@ class AdminCollegeController extends Controller
     public function index()
     {
         try {
-            $colleges = CollegeAdmin::withCount('students')->latest()->paginate(20);
+            // withCount builds a raw subquery and bypasses the Schema guard in
+            // CollegeAdmin::students(). Only use it when the column is confirmed present.
+            $columnExists = \Illuminate\Support\Facades\Schema::hasTable('campus_students')
+                && \Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id');
+
+            if ($columnExists) {
+                $colleges = CollegeAdmin::withCount('students')->latest()->paginate(20);
+            } else {
+                // Column missing — load without count, set students_count = 0 on each
+                $colleges = CollegeAdmin::latest()->paginate(20);
+                $colleges->getCollection()->transform(function ($c) {
+                    $c->students_count = 0;
+                    return $c;
+                });
+                Log::warning('AdminCollegeController@index: college_admin_id column missing on campus_students — run php artisan migrate');
+            }
         } catch (\Throwable $e) {
-            // Table may not exist yet — run migration first
             Log::warning('AdminCollegeController@index: ' . $e->getMessage());
-            $colleges = new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20);
+            // Last-resort fallback — still return a valid paginator so the view renders
+            try {
+                $colleges = CollegeAdmin::latest()->paginate(20);
+                $colleges->getCollection()->transform(function ($c) {
+                    $c->students_count = 0;
+                    return $c;
+                });
+            } catch (\Throwable $e2) {
+                $colleges = new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20);
+            }
         }
         return view('admin.colleges.index', compact('colleges'));
     }
