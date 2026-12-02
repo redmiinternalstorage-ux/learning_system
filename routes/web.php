@@ -16,6 +16,71 @@ Route::get('/courses', [CourseController::class, 'publicCourses'])->name('course
 Route::get('/courses/{course}', [CourseController::class, 'show'])->name('courses.show');
 Route::get('/developers', [CourseController::class, 'developers'])->name('developers');
 
+// ── System Status / Debug (shows DB tables, config, last error) ───────────────
+Route::get('/sys-status', function () {
+    $db     = \Illuminate\Support\Facades\DB::connection();
+    $driver = $db->getDriverName();
+    $tables = [];
+    try {
+        if ($driver === 'pgsql') {
+            $rows = $db->select("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
+            $tables = array_column($rows, 'tablename');
+        } else {
+            $rows = $db->select("SHOW TABLES");
+            $tables = array_map('current', array_map('get_object_vars', $rows));
+        }
+    } catch (\Throwable $e) { $tables = ['DB query failed: ' . $e->getMessage()]; }
+
+    $checks = [
+        'campus_students'       => in_array('campus_students', $tables),
+        'campus_students.college_admin_id' => in_array('campus_students', $tables) &&
+            \Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id'),
+        'college_admins'        => in_array('college_admins', $tables),
+        'campus_enrollments'    => in_array('campus_enrollments', $tables),
+        'campus_domains'        => in_array('campus_domains', $tables),
+        'sessions'              => in_array('sessions', $tables),
+        'courses'               => in_array('courses', $tables),
+    ];
+
+    $latestLog = '';
+    try {
+        $logFile = storage_path('logs/laravel.log');
+        if (file_exists($logFile)) {
+            $lines = file($logFile);
+            $last = array_slice($lines, -50);
+            $latestLog = implode('', $last);
+        }
+    } catch (\Throwable $e) { $latestLog = 'Log unreadable: ' . $e->getMessage(); }
+
+    $cfg = [
+        'APP_ENV'        => config('app.env'),
+        'APP_DEBUG'      => config('app.debug') ? 'true' : 'false',
+        'DB_CONNECTION'  => config('database.default'),
+        'SESSION_DRIVER' => config('session.driver'),
+        'QUEUE_CONNECTION' => config('queue.default'),
+    ];
+
+    $html = '<html><head><meta charset=UTF-8><style>body{font-family:monospace;background:#0f172a;color:#e2e8f0;padding:24px;}
+    h2{color:#34d399;} table{border-collapse:collapse;width:100%;}
+    td,th{border:1px solid #334155;padding:6px 12px;text-align:left;}
+    .ok{color:#34d399;font-weight:bold;} .fail{color:#f87171;font-weight:bold;}
+    pre{background:#1e293b;padding:16px;border-radius:8px;overflow-x:auto;font-size:11px;max-height:400px;overflow-y:auto;}
+    </style></head><body>';
+    $html .= '<h2>System Status — Learning Curve</h2>';
+    $html .= '<p>Generated: ' . now()->toDateTimeString() . ' | DB Driver: <b>' . $driver . '</b></p>';
+    $html .= '<h2>Config</h2><table><tr><th>Key</th><th>Value</th></tr>';
+    foreach ($cfg as $k => $v) $html .= "<tr><td>$k</td><td>$v</td></tr>";
+    $html .= '</table>';
+    $html .= '<h2>Critical Table Checks</h2><table><tr><th>Check</th><th>Status</th></tr>';
+    foreach ($checks as $k => $v) $html .= "<tr><td>$k</td><td class='" . ($v ? 'ok' : 'fail') . "'>" . ($v ? '✅ OK' : '❌ MISSING') . "</td></tr>";
+    $html .= '</table>';
+    $html .= '<h2>All Tables (' . count($tables) . ')</h2><p>' . implode(', ', $tables) . '</p>';
+    $html .= '<h2>Last 50 Log Lines</h2><pre>' . htmlspecialchars($latestLog ?: 'No log file found') . '</pre>';
+    $html .= '</body></html>';
+
+    return response($html, 200)->header('Content-Type', 'text/html');
+})->name('sys.status');
+
 // ── Admin Authentication (separate from student login) ────────────────────────
 Route::get('/admin/login',  [\App\Http\Controllers\AdminAuthController::class, 'showLogin'])->name('admin.login');
 Route::post('/admin/login', [\App\Http\Controllers\AdminAuthController::class, 'login'])->name('admin.login.post');
