@@ -550,6 +550,8 @@ Route::prefix('campus')->name('campus.')->middleware('campus')->group(function (
     Route::post('/courses/{course}/enroll',         [\App\Http\Controllers\CampusController::class, 'enroll'])->name('enroll');
     Route::get('/courses/{course}',                 [\App\Http\Controllers\CampusController::class, 'courseDetail'])->name('course-detail');
     Route::post('/courses/{course}/progress',       [\App\Http\Controllers\CampusController::class, 'updateProgress'])->name('update-progress');
+    Route::get('/courses/{course}/certificate',     [\App\Http\Controllers\CampusController::class, 'certificate'])->name('certificate');
+    Route::get('/courses/{course}/certificate/download', [\App\Http\Controllers\CampusController::class, 'downloadCertificate'])->name('certificate.download');
     Route::get('/progress',                         [\App\Http\Controllers\CampusController::class, 'progress'])->name('progress');
     Route::get('/leaderboard',                      [\App\Http\Controllers\CampusController::class, 'leaderboard'])->name('leaderboard');
     Route::get('/profile',                          [\App\Http\Controllers\CampusController::class, 'profile'])->name('profile');
