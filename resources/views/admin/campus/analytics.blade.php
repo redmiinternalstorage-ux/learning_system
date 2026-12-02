@@ -83,11 +83,18 @@
         @php $maxReg = $monthlyRegistrations->max('count') ?: 1; @endphp
         <div class="flex items-end gap-2 h-32">
             @foreach($monthlyRegistrations as $item)
-            @php $h = max(8, round(($item->count / $maxReg) * 100)); @endphp
+            @php
+                $h = max(8, round(($item->count / $maxReg) * 100));
+                try {
+                    $monthLabel = $item->month ? \Carbon\Carbon::parse($item->month)->format('M') : '—';
+                } catch (\Throwable $e) {
+                    $monthLabel = $item->month ?? '—';
+                }
+            @endphp
             <div class="flex-1 flex flex-col items-center gap-1">
                 <span class="text-[9px] font-black text-emerald-700">{{ $item->count }}</span>
                 <div class="w-full bg-gradient-to-t from-emerald-500 to-teal-400 rounded-t-lg" style="height:{{ $h }}%"></div>
-                <span class="text-[8px] text-slate-400 font-bold">{{ \Carbon\Carbon::parse($item->month)->format('M') }}</span>
+                <span class="text-[8px] text-slate-400 font-bold">{{ $monthLabel }}</span>
             </div>
             @endforeach
         </div>
