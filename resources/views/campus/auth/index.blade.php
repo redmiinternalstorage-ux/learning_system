@@ -119,7 +119,7 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; }
                         <label class="block text-xs font-bold text-emerald-300 mb-1.5">College Email <span class="text-emerald-400">*</span></label>
                         <input type="email" name="college_email" value="{{ old('college_email') }}"
                                class="inp" placeholder="yourname@college.ac.in" required>
-                        <p class="text-emerald-400/70 text-[10px] mt-1">Must be your official college email (admin-verified domain)</p>
+                        <p class="text-emerald-400/70 text-[10px] mt-1">Use your official college email address</p>
                         @error('college_email')<p class="text-rose-400 text-xs mt-1">{{ $message }}</p>@enderror
                     </div>
                     <div>
@@ -145,8 +145,6 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; }
         <a href="{{ route('home') }}" class="hover:text-emerald-300 transition">← Back to main website</a>
         &nbsp;•&nbsp;
         <a href="{{ route('login') }}" class="hover:text-emerald-300 transition">Student login</a>
-        &nbsp;•&nbsp;
-        <a href="{{ route('college.login') }}" class="hover:text-emerald-300 transition">🏛️ College Admin</a>
     </p>
 </div>
 
