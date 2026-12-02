@@ -52,10 +52,6 @@
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Address</label>
                 <input type="text" name="address" value="{{ old('address') }}" class="inp">
             </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">Website</label>
-                <input type="url" name="website" value="{{ old('website') }}" class="inp" placeholder="https://...">
-            </div>
             @if($errors->any())
             <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs">
                 @foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach
