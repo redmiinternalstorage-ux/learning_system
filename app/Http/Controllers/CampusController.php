@@ -41,14 +41,14 @@ class CampusController extends Controller
             'college_email.unique' => 'This college email is already registered.',
         ]);
 
-        // Check if domain is allowed — wrap in try/catch in case table missing
+        // Check if domain is allowed — only enforce if domains are actually configured
         try {
-            if (!CampusDomain::isAllowed($request->college_email)) {
+            $domainCount = CampusDomain::where('is_active', true)->count();
+            if ($domainCount > 0 && !CampusDomain::isAllowed($request->college_email)) {
                 return back()->withErrors(['college_email' => 'Your college email domain is not registered. Please contact admin to add your institution.'])->withInput();
             }
             $domain = CampusDomain::findByEmail($request->college_email);
         } catch (\Throwable $e) {
-            // If campus_domains table doesn't exist, skip domain check
             $domain = null;
         }
 
