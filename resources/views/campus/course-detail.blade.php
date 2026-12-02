@@ -38,6 +38,43 @@
                 @endif
             </div>
         </div>
+
+        {{-- Certificate buttons when completed --}}
+        @if($enrollment->progress >= 100)
+        <div id="cert-section" class="mt-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700 flex flex-col sm:flex-row items-center gap-3">
+            <div class="flex-1">
+                <p class="text-sm font-black text-emerald-700 dark:text-emerald-300">🏆 Course Completed!</p>
+                <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">Your certificate is ready. Download or view it below.</p>
+            </div>
+            <div class="flex gap-2 flex-shrink-0">
+                <a href="{{ route('campus.certificate', $course) }}" target="_blank"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-eye"></i> View
+                </a>
+                <a href="{{ route('campus.certificate.download', $course) }}"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-download"></i> Download
+                </a>
+            </div>
+        </div>
+        @else
+        <div id="cert-section" class="hidden mt-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700 flex flex-col sm:flex-row items-center gap-3">
+            <div class="flex-1">
+                <p class="text-sm font-black text-emerald-700 dark:text-emerald-300">🏆 Course Completed!</p>
+                <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">Your certificate is ready. Download or view it below.</p>
+            </div>
+            <div class="flex gap-2 flex-shrink-0">
+                <a href="{{ route('campus.certificate', $course) }}" target="_blank"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-eye"></i> View
+                </a>
+                <a href="{{ route('campus.certificate.download', $course) }}"
+                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-download"></i> Download
+                </a>
+            </div>
+        </div>
+        @endif
     </div>
 
     <div class="grid lg:grid-cols-3 gap-5">
@@ -129,10 +166,15 @@ function setProgress(val) {
             document.getElementById('progress-bar').style.width = val + '%';
             document.getElementById('progress-display').textContent = val + '%';
             var msg = document.getElementById('progress-msg');
-            msg.textContent = val >= 100 ? '🎉 Course completed!' : '✅ Progress updated!';
+            msg.textContent = val >= 100 ? '🎉 Course completed! Certificate sent to your email.' : '✅ Progress updated!';
             msg.className = 'mt-3 text-xs text-center text-emerald-600 font-bold';
             msg.classList.remove('hidden');
-            setTimeout(() => { if(val >= 100) location.reload(); }, 1000);
+            if (val >= 100) {
+                // Show certificate section
+                var certSection = document.getElementById('cert-section');
+                if (certSection) certSection.classList.remove('hidden');
+                setTimeout(() => location.reload(), 1500);
+            }
         }
     });
 }
