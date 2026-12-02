@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use App\Helpers\GoogleMailHelper;
+use Illuminate\Support\Str;
 
 class CampusController extends Controller
 {
@@ -285,14 +286,158 @@ class CampusController extends Controller
         $enrollment = CampusEnrollment::where('campus_student_id', $student->id)
             ->where('course_id', $course->id)->firstOrFail();
 
+        $wasComplete = $enrollment->progress >= 100;
+
         $data = ['progress' => $request->progress];
         if ($request->progress >= 100) {
-            $data['completed_at'] = now();
+            $data['completed_at'] = $enrollment->completed_at ?? now();
         }
 
         $enrollment->update($data);
 
-        return response()->json(['success' => true, 'progress' => $request->progress]);
+        // Send certificate email only once — when it first reaches 100%
+        if ($request->progress >= 100 && !$wasComplete) {
+            $this->sendCertificateEmail($student, $course, $enrollment);
+        }
+
+        return response()->json([
+            'success'   => true,
+            'progress'  => $request->progress,
+            'completed' => $request->progress >= 100,
+        ]);
+    }
+
+    // ── Certificate: View (stream PDF) ────────────────────────
+    public function certificate(Course $course)
+    {
+        $student    = Auth::guard('campus')->user();
+        $enrollment = CampusEnrollment::where('campus_student_id', $student->id)
+            ->where('course_id', $course->id)->first();
+
+        if (!$enrollment || $enrollment->progress < 100) {
+            return redirect()->route('campus.course-detail', $course)
+                ->with('error', 'Complete the full course to get your certificate.');
+        }
+
+        try {
+            $completedDate = $enrollment->completed_at
+                ? \Carbon\Carbon::parse($enrollment->completed_at)->format('d F Y')
+                : now()->format('d F Y');
+
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('certificates.campus_certificate', [
+                'student'       => $student,
+                'course'        => $course,
+                'completedDate' => $completedDate,
+            ]);
+            $pdf->setPaper('A4', 'landscape');
+            return $pdf->stream('certificate-' . \Illuminate\Support\Str::slug($course->title) . '.pdf');
+        } catch (\Throwable $e) {
+            return redirect()->route('campus.course-detail', $course)
+                ->with('error', 'Certificate generation failed. Please try again.');
+        }
+    }
+
+    // ── Certificate: Download ──────────────────────────────────
+    public function downloadCertificate(Course $course)
+    {
+        $student    = Auth::guard('campus')->user();
+        $enrollment = CampusEnrollment::where('campus_student_id', $student->id)
+            ->where('course_id', $course->id)->first();
+
+        if (!$enrollment || $enrollment->progress < 100) {
+            return redirect()->route('campus.course-detail', $course)
+                ->with('error', 'Complete the full course to download your certificate.');
+        }
+
+        try {
+            $completedDate = $enrollment->completed_at
+                ? \Carbon\Carbon::parse($enrollment->completed_at)->format('d F Y')
+                : now()->format('d F Y');
+
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('certificates.campus_certificate', [
+                'student'       => $student,
+                'course'        => $course,
+                'completedDate' => $completedDate,
+            ]);
+            $pdf->setPaper('A4', 'landscape');
+            return $pdf->download('certificate-' . \Illuminate\Support\Str::slug($course->title) . '.pdf');
+        } catch (\Throwable $e) {
+            return redirect()->route('campus.course-detail', $course)
+                ->with('error', 'Certificate download failed. Please try again.');
+        }
+    }
+
+    // ── Helper: Send Certificate Email ────────────────────────
+    private function sendCertificateEmail(CampusStudent $student, Course $course, CampusEnrollment $enrollment): void
+    {
+        try {
+            $completedDate = $enrollment->completed_at
+                ? \Carbon\Carbon::parse($enrollment->completed_at)->format('d F Y')
+                : now()->format('d F Y');
+
+            $collegeBadge = $student->college_name
+                ? "<span style='background:#f0fdf4;color:#065f46;padding:3px 10px;border-radius:20px;font-size:12px;border:1px solid #a7f3d0;'>{$student->college_name}</span>"
+                : '';
+
+            $html = "
+            <div style='font-family:sans-serif;max-width:560px;margin:auto;padding:0;background:#f8fafc;border-radius:16px;overflow:hidden;'>
+                <div style='background:linear-gradient(135deg,#059669,#0d9488);padding:36px 32px;text-align:center;'>
+                    <div style='font-size:48px;'>🎓</div>
+                    <h1 style='color:#fff;font-size:22px;font-weight:900;margin:12px 0 4px;'>Congratulations!</h1>
+                    <p style='color:#a7f3d0;font-size:14px;margin:0;'>You've successfully completed a course</p>
+                </div>
+                <div style='padding:32px;'>
+                    <p style='color:#374151;font-size:15px;'>Hi <strong>{$student->name}</strong>,</p>
+                    {$collegeBadge}
+                    <p style='color:#374151;margin-top:12px;'>You have successfully completed:</p>
+                    <div style='background:#f0fdf4;border:2px solid #a7f3d0;border-radius:12px;padding:20px;margin:16px 0;text-align:center;'>
+                        <h2 style='color:#065f46;font-size:18px;font-weight:900;margin:0 0 6px;'>{$course->title}</h2>
+                        <p style='color:#6b7280;font-size:12px;margin:0;'>{$course->category} • {$course->duration_hours} hours • Completed on {$completedDate}</p>
+                    </div>
+                    <p style='color:#374151;font-size:14px;'>Your certificate is ready to download from your Campus Portal.</p>
+                    <div style='text-align:center;margin:24px 0;'>
+                        <a href='" . url('/campus/courses/' . $course->id . '/certificate') . "' 
+                           style='display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;border-radius:12px;text-decoration:none;font-weight:800;font-size:14px;'>
+                            🏆 View &amp; Download Certificate
+                        </a>
+                    </div>
+                    <p style='color:#9ca3af;font-size:11px;text-align:center;'>Keep learning! More courses are available on Learning Curve.</p>
+                </div>
+            </div>";
+
+            \App\Helpers\GoogleMailHelper::sendRaw(
+                $student->college_email,
+                '🎓 Certificate Earned: ' . $course->title . ' — Learning Curve',
+                $html
+            );
+
+            // Log the mail
+            try {
+                \App\Models\MailLog::create([
+                    'mail_type'       => 'campus_certificate',
+                    'recipient_email' => $student->college_email,
+                    'recipient_name'  => $student->name,
+                    'user_id'         => null,
+                    'triggered_by'    => 'campus:course_complete',
+                    'success'         => true,
+                    'error_message'   => null,
+                ]);
+            } catch (\Throwable $e) {}
+
+        } catch (\Throwable $e) {
+            Log::warning("Campus certificate mail failed for {$student->college_email}: " . $e->getMessage());
+            try {
+                \App\Models\MailLog::create([
+                    'mail_type'       => 'campus_certificate',
+                    'recipient_email' => $student->college_email,
+                    'recipient_name'  => $student->name,
+                    'user_id'         => null,
+                    'triggered_by'    => 'campus:course_complete',
+                    'success'         => false,
+                    'error_message'   => $e->getMessage(),
+                ]);
+            } catch (\Throwable $e2) {}
+        }
     }
 
     // ── Profile ────────────────────────────────────────────────
