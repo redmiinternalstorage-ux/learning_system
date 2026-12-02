@@ -60,10 +60,11 @@
     <div class="glass rounded-2xl p-5">
         <h3 class="font-extrabold text-slate-900 text-sm mb-4">Course Enrollments ({{ $enrollments->count() }})</h3>
         @forelse($enrollments as $e)
+        @if(!$e->course) @continue @endif
         <div class="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 transition mb-2">
             <div class="flex-1">
-                <p class="text-xs font-bold text-slate-900">{{ $e->course->title }}</p>
-                <p class="text-[10px] text-slate-500">{{ $e->course->category }} • Enrolled {{ $e->created_at->diffForHumans() }}</p>
+                <p class="text-xs font-bold text-slate-900">{{ $e->course->title ?? 'Unknown Course' }}</p>
+                <p class="text-[10px] text-slate-500">{{ $e->course->category ?? '' }} • Enrolled {{ $e->created_at->diffForHumans() }}</p>
                 <div class="flex items-center gap-2 mt-1.5">
                     <div class="flex-1 bg-slate-100 rounded-full h-1.5">
                         <div class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full h-1.5" style="width:{{ $e->progress }}%"></div>
