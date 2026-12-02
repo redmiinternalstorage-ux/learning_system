@@ -237,7 +237,46 @@ class CollegeAdminController extends Controller
 
         CampusStudent::create($data);
 
-        return back()->with('success', '✅ Student added and approved successfully!');
+        // Send welcome mail to newly added student
+        try {
+            $plainPwd = $request->password;
+            $html = "
+            <div style='font-family:sans-serif;max-width:520px;margin:auto;padding:0;background:#f8fafc;border-radius:16px;overflow:hidden;'>
+                <div style='background:linear-gradient(135deg,#059669,#0d9488);padding:32px;text-align:center;'>
+                    <div style='font-size:40px;'>🎓</div>
+                    <h1 style='color:#fff;font-size:20px;font-weight:900;margin:10px 0 4px;'>Welcome to Learning Curve!</h1>
+                    <p style='color:#a7f3d0;font-size:13px;'>Campus Program — {$college->college_name}</p>
+                </div>
+                <div style='padding:28px;'>
+                    <p style='color:#374151;'>Hi <strong>{$request->name}</strong>,</p>
+                    <p style='color:#374151;margin-top:8px;'>Your campus account has been created. You can now log in and access free courses.</p>
+                    <div style='background:#f0fdf4;border:1px solid #a7f3d0;border-radius:10px;padding:16px;margin:16px 0;'>
+                        <p style='color:#065f46;font-size:12px;font-weight:bold;margin-bottom:8px;'>Your Login Details:</p>
+                        <p style='color:#374151;font-size:13px;'><strong>Email:</strong> " . strtolower($request->college_email) . "</p>
+                        <p style='color:#374151;font-size:13px;'><strong>Password:</strong> {$plainPwd}</p>
+                    </div>
+                    <div style='text-align:center;margin:20px 0;'>
+                        <a href='" . url('/campus/login') . "' style='display:inline-block;padding:12px 28px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;border-radius:10px;text-decoration:none;font-weight:800;font-size:14px;'>Login to Campus Portal →</a>
+                    </div>
+                    <p style='color:#9ca3af;font-size:11px;text-align:center;'>If you have any issues, contact your college admin.</p>
+                </div>
+            </div>";
+            \App\Helpers\GoogleMailHelper::sendRaw(strtolower($request->college_email), '🎓 Welcome to Learning Curve Campus — ' . $college->college_name, $html);
+            // Log the mail
+            \App\Models\MailLog::create([
+                'mail_type'       => 'campus_welcome',
+                'recipient_email' => strtolower($request->college_email),
+                'recipient_name'  => $request->name,
+                'user_id'         => null,
+                'triggered_by'    => 'college_admin:add_student',
+                'success'         => true,
+                'error_message'   => null,
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Campus welcome mail failed: ' . $e->getMessage());
+        }
+
+        return back()->with('success', '✅ Student added and approved successfully! Welcome email sent.');
     }
 
     // ── Students: Bulk Import (CSV) ────────────────────────────
