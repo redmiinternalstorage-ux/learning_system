@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>College Registration — Learning Curve</title>
+<title>Institute Registration — Learning Curve</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&family=Outfit:wght@400;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -26,7 +26,7 @@ label.lbl { display:block; font-size:.7rem; font-weight:800; color:#94a3b8; text
             <i class="fa-solid fa-building-columns text-white text-xl"></i>
         </div>
         <h1 class="text-2xl font-black text-white" style="font-family:'Outfit',sans-serif">Register Your Institution</h1>
-        <p class="text-indigo-300 text-sm mt-1">Apply for College Admin access on Learning Curve</p>
+        <p class="text-indigo-300 text-sm mt-1">Apply for Institute Admin access on Learning Curve</p>
     </div>
 
     @if($errors->any())
@@ -39,17 +39,16 @@ label.lbl { display:block; font-size:.7rem; font-weight:800; color:#94a3b8; text
         <form method="POST" action="{{ route('college.register.post') }}" class="space-y-4">
             @csrf
 
-            <div class="grid grid-cols-1 gap-4">
-                <div>
-                    <label class="lbl">College / Institution Name <span class="text-indigo-400">*</span></label>
-                    <input type="text" name="college_name" value="{{ old('college_name') }}" required
-                           class="inp" placeholder="e.g. ABC Engineering College">
-                </div>
-                <div>
-                    <label class="lbl">Official Email Address <span class="text-indigo-400">*</span></label>
-                    <input type="email" name="email" value="{{ old('email') }}" required
-                           class="inp" placeholder="admin@abccollege.edu">
-                </div>
+            <div>
+                <label class="lbl">Institution / College Name <span class="text-indigo-400">*</span></label>
+                <input type="text" name="college_name" value="{{ old('college_name') }}" required
+                       class="inp" placeholder="e.g. ABC Engineering College">
+            </div>
+
+            <div>
+                <label class="lbl">Official Email Address <span class="text-indigo-400">*</span></label>
+                <input type="email" name="email" value="{{ old('email') }}" required
+                       class="inp" placeholder="admin@abccollege.edu">
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -77,20 +76,8 @@ label.lbl { display:block; font-size:.7rem; font-weight:800; color:#94a3b8; text
             </div>
 
             <div>
-                <label class="lbl">Student Email Domain</label>
-                <input type="text" name="domain" value="{{ old('domain') }}"
-                       class="inp" placeholder="e.g. students.abccollege.edu">
-                <p class="text-indigo-400/60 text-[10px] mt-1">Students with this domain can register directly under your college</p>
-            </div>
-
-            <div>
-                <label class="lbl">College Address</label>
+                <label class="lbl">City / Address</label>
                 <input type="text" name="address" value="{{ old('address') }}" class="inp" placeholder="City, State">
-            </div>
-
-            <div>
-                <label class="lbl">Website</label>
-                <input type="url" name="website" value="{{ old('website') }}" class="inp" placeholder="https://www.abccollege.edu">
             </div>
 
             <button type="submit" class="btn mt-2">
