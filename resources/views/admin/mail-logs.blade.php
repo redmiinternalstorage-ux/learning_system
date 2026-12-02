@@ -103,6 +103,33 @@
     </div>
 
     {{-- ══════════════════════════════════════════════════════════
+         LIVE TIME COUNTERS
+    ══════════════════════════════════════════════════════════ --}}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        @php
+        $timeCards = [
+            ['label'=>'Today',      'value'=>$timeStats['today'],      'icon'=>'fa-sun',           'color'=>'#f59e0b', 'bg'=>'from-amber-500 to-yellow-500',   'sub'=>'Emails sent today'],
+            ['label'=>'This Week',  'value'=>$timeStats['this_week'],  'icon'=>'fa-calendar-week', 'color'=>'#6366f1', 'bg'=>'from-indigo-500 to-violet-500',   'sub'=>now()->startOfWeek()->format('d M') . ' – ' . now()->format('d M')],
+            ['label'=>'This Month', 'value'=>$timeStats['this_month'], 'icon'=>'fa-calendar',      'color'=>'#0d9488', 'bg'=>'from-teal-500 to-emerald-600',    'sub'=>now()->format('F Y')],
+            ['label'=>'All Time',   'value'=>$timeStats['all_time'],   'icon'=>'fa-layer-group',   'color'=>'#059669', 'bg'=>'from-emerald-600 to-teal-700',    'sub'=>'Total emails logged'],
+        ];
+        @endphp
+        @foreach($timeCards as $tc)
+        <div class="glass rounded-2xl p-5 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-20 h-20 rounded-full blur-2xl opacity-20" style="background:{{ $tc['color'] }};transform:translate(30%,-30%)"></div>
+            <div class="relative z-10">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm shadow-md mb-3 bg-gradient-to-br {{ $tc['bg'] }}">
+                    <i class="fa-solid {{ $tc['icon'] }}"></i>
+                </div>
+                <p class="text-3xl font-black text-slate-900 font-outfit" id="counter-{{ $loop->index }}" data-target="{{ $tc['value'] }}">{{ $tc['value'] }}</p>
+                <p class="text-xs font-black text-slate-700 mt-0.5">{{ $tc['label'] }}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">{{ $tc['sub'] }}</p>
+            </div>
+        </div>
+        @endforeach
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════
          TYPE CARDS (per-type stat cards)
     ══════════════════════════════════════════════════════════ --}}
     @php
@@ -481,4 +508,24 @@
     </div>
 
 </div>
+
+@push('scripts')
+<script>
+// Animate counter numbers on page load
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('[data-target]').forEach(function(el) {
+        const target = parseInt(el.dataset.target, 10);
+        if (target === 0) return;
+        const duration = 800;
+        const step = Math.ceil(target / (duration / 16));
+        let current = 0;
+        const timer = setInterval(function() {
+            current = Math.min(current + step, target);
+            el.textContent = current.toLocaleString();
+            if (current >= target) clearInterval(timer);
+        }, 16);
+    });
+});
+</script>
+@endpush
 @endsection
