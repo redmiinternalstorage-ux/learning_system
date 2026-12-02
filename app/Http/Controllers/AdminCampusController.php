@@ -16,17 +16,29 @@ class AdminCampusController extends Controller
     // ── Dashboard ──────────────────────────────────────────────
     public function index()
     {
-        $stats = [
-            'total'    => CampusStudent::count(),
-            'pending'  => CampusStudent::where('status', 'pending')->count(),
-            'approved' => CampusStudent::where('status', 'approved')->count(),
-            'rejected' => CampusStudent::where('status', 'rejected')->count(),
-            'domains'  => CampusDomain::where('is_active', true)->count(),
-            'enrolled' => CampusEnrollment::count(),
-            'completed'=> CampusEnrollment::where('progress', 100)->count(),
-        ];
+        try {
+            $stats = [
+                'total'    => CampusStudent::count(),
+                'pending'  => CampusStudent::where('status', 'pending')->count(),
+                'approved' => CampusStudent::where('status', 'approved')->count(),
+                'rejected' => CampusStudent::where('status', 'rejected')->count(),
+                'domains'  => CampusDomain::where('is_active', true)->count(),
+                'enrolled' => CampusEnrollment::count(),
+                'completed'=> CampusEnrollment::where('progress', 100)->count(),
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('AdminCampusController@index stats failed: ' . $e->getMessage());
+            $stats = [
+                'total' => 0, 'pending' => 0, 'approved' => 0,
+                'rejected' => 0, 'domains' => 0, 'enrolled' => 0, 'completed' => 0,
+            ];
+        }
 
-        $recent = CampusStudent::latest()->take(10)->get();
+        try {
+            $recent = CampusStudent::latest()->take(10)->get();
+        } catch (\Throwable $e) {
+            $recent = collect();
+        }
 
         return view('admin.campus.index', compact('stats', 'recent'));
     }
@@ -34,28 +46,39 @@ class AdminCampusController extends Controller
     // ── Students List ──────────────────────────────────────────
     public function students(Request $request)
     {
-        $query = CampusStudent::latest();
+        try {
+            $query = CampusStudent::latest();
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('college_email', 'like', "%{$s}%")
-                  ->orWhere('college_name', 'like', "%{$s}%");
-            });
+            if ($request->filled('status')) {
+                $query->where('status', $request->status);
+            }
+            if ($request->filled('search')) {
+                $s = $request->search;
+                $query->where(function ($q) use ($s) {
+                    $q->where('name', 'like', "%{$s}%")
+                      ->orWhere('college_email', 'like', "%{$s}%")
+                      ->orWhere('college_name', 'like', "%{$s}%");
+                });
+            }
+
+            $students = $query->paginate(15)->withQueryString();
+        } catch (\Throwable $e) {
+            Log::warning('AdminCampusController@students failed: ' . $e->getMessage());
+            $students = new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 15);
         }
 
-        $students = $query->paginate(15)->withQueryString();
         return view('admin.campus.students', compact('students'));
     }
 
     public function showStudent(CampusStudent $student)
     {
-        $enrollments = CampusEnrollment::with('course')
-            ->where('campus_student_id', $student->id)->get();
+        try {
+            $enrollments = CampusEnrollment::with('course')
+                ->where('campus_student_id', $student->id)->get();
+        } catch (\Throwable $e) {
+            $enrollments = collect();
+        }
+
         return view('admin.campus.student-detail', compact('student', 'enrollments'));
     }
 
