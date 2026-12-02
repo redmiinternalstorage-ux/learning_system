@@ -64,13 +64,14 @@
                 <a href="{{ route('campus.courses') }}" class="text-xs text-emerald-600 font-bold hover:text-emerald-700">View All →</a>
             </div>
             @forelse($enrollments->take(5) as $e)
+            @if(!$e->course) @continue @endif
             <a href="{{ route('campus.course-detail', $e->course) }}" class="flex items-center gap-4 p-3 rounded-2xl hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition group mb-2">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white text-sm font-black flex-shrink-0">
-                    {{ strtoupper(substr($e->course->title, 0, 1)) }}
+                    {{ strtoupper(substr($e->course->title ?? '?', 0, 1)) }}
                 </div>
                 <div class="flex-1 min-w-0">
-                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ $e->course->title }}</p>
-                    <p class="text-[10px] text-slate-500 mt-0.5">{{ $e->course->category }} • {{ $e->course->level }}</p>
+                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ $e->course->title ?? 'Unknown Course' }}</p>
+                    <p class="text-[10px] text-slate-500 mt-0.5">{{ $e->course->category ?? '' }}{{ ($e->course->category && $e->course->level) ? ' • ' : '' }}{{ $e->course->level ?? '' }}</p>
                     <div class="flex items-center gap-2 mt-1.5">
                         <div class="flex-1 bg-slate-100 dark:bg-slate-700 rounded-full h-1.5">
                             <div class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full h-1.5" style="width:{{ $e->progress }}%"></div>
