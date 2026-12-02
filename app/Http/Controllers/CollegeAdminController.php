@@ -121,8 +121,6 @@ class CollegeAdminController extends Controller
             'contact_person' => 'nullable|string|max:255',
             'phone'          => 'nullable|string|max:20',
             'address'        => 'nullable|string|max:500',
-            'website'        => 'nullable|url|max:255',
-            'domain'         => 'nullable|string|max:100',
         ], [
             'email.unique' => 'This email is already registered as a college account.',
         ]);
@@ -134,8 +132,8 @@ class CollegeAdminController extends Controller
             'contact_person' => $request->contact_person,
             'phone'          => $request->phone,
             'address'        => $request->address,
-            'website'        => $request->website,
-            'domain'         => $request->domain ? strtolower($request->domain) : null,
+            'website'        => null,
+            'domain'         => null,
             'status'         => 'pending',
         ]);
 
