@@ -40,14 +40,22 @@ Route::get('/sys-status', function () {
         'campus_domains'        => in_array('campus_domains', $tables),
         'sessions'              => in_array('sessions', $tables),
         'courses'               => in_array('courses', $tables),
+        'user_notifications'    => in_array('user_notifications', $tables),
     ];
+
+    // Which migrations have run
+    $ranMigrations = [];
+    try {
+        $rows = $db->select("SELECT migration FROM migrations ORDER BY id DESC LIMIT 30");
+        $ranMigrations = array_column($rows, 'migration');
+    } catch (\Throwable $e) { $ranMigrations = ['migrations table error: ' . $e->getMessage()]; }
 
     $latestLog = '';
     try {
         $logFile = storage_path('logs/laravel.log');
         if (file_exists($logFile)) {
             $lines = file($logFile);
-            $last = array_slice($lines, -50);
+            $last = array_slice($lines, -80);
             $latestLog = implode('', $last);
         }
     } catch (\Throwable $e) { $latestLog = 'Log unreadable: ' . $e->getMessage(); }
@@ -64,7 +72,7 @@ Route::get('/sys-status', function () {
     h2{color:#34d399;} table{border-collapse:collapse;width:100%;}
     td,th{border:1px solid #334155;padding:6px 12px;text-align:left;}
     .ok{color:#34d399;font-weight:bold;} .fail{color:#f87171;font-weight:bold;}
-    pre{background:#1e293b;padding:16px;border-radius:8px;overflow-x:auto;font-size:11px;max-height:400px;overflow-y:auto;}
+    pre{background:#1e293b;padding:16px;border-radius:8px;overflow-x:auto;font-size:11px;max-height:500px;overflow-y:auto;}
     </style></head><body>';
     $html .= '<h2>System Status — Learning Curve</h2>';
     $html .= '<p>Generated: ' . now()->toDateTimeString() . ' | DB Driver: <b>' . $driver . '</b></p>';
@@ -72,10 +80,11 @@ Route::get('/sys-status', function () {
     foreach ($cfg as $k => $v) $html .= "<tr><td>$k</td><td>$v</td></tr>";
     $html .= '</table>';
     $html .= '<h2>Critical Table Checks</h2><table><tr><th>Check</th><th>Status</th></tr>';
-    foreach ($checks as $k => $v) $html .= "<tr><td>$k</td><td class='" . ($v ? 'ok' : 'fail') . "'>" . ($v ? '✅ OK' : '❌ MISSING') . "</td></tr>";
+    foreach ($checks as $k => $v) $html .= "<tr><td>$k</td><td class='" . ($v ? 'ok' : 'fail') . "'>" . ($v ? '&#x2705; OK' : '&#x274C; MISSING') . "</td></tr>";
     $html .= '</table>';
+    $html .= '<h2>Recent Migrations Run (' . count($ranMigrations) . ')</h2><pre>' . htmlspecialchars(implode("\n", $ranMigrations)) . '</pre>';
     $html .= '<h2>All Tables (' . count($tables) . ')</h2><p>' . implode(', ', $tables) . '</p>';
-    $html .= '<h2>Last 50 Log Lines</h2><pre>' . htmlspecialchars($latestLog ?: 'No log file found') . '</pre>';
+    $html .= '<h2>Last 80 Log Lines</h2><pre>' . htmlspecialchars($latestLog ?: 'No log file found (logs go to stderr on Render — check Render dashboard logs)') . '</pre>';
     $html .= '</body></html>';
 
     return response($html, 200)->header('Content-Type', 'text/html');
