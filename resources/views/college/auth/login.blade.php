@@ -108,9 +108,8 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: linear-gradient
         </p>
     </div>
 
+    {{-- Only home link — no campus link here --}}
     <p class="text-center mt-5 text-slate-600 text-xs">
-        <a href="{{ route('campus.login') }}" class="hover:text-slate-400 transition">Student / Campus login</a>
-        &nbsp;•&nbsp;
         <a href="{{ route('home') }}" class="hover:text-slate-400 transition">← Back to home</a>
     </p>
 </div>
