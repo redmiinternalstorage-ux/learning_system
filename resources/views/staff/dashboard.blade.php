@@ -114,6 +114,14 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
       <i class="fa-solid fa-clock-rotate-left w-4 text-center text-emerald-600"></i> Attendance History
     </a>
 
+    <p class="text-[9px] font-black text-emerald-600 uppercase tracking-widest px-2 mt-4 mb-2">Break Time</p>
+    <a href="{{ route('staff.gamezone.lobby') }}" class="nav-link">
+      <i class="fa-solid fa-gamepad w-4 text-center text-violet-500"></i> Game Zone 🎮
+    </a>
+    <a href="{{ route('staff.calendar') }}" class="nav-link">
+      <i class="fa-solid fa-calendar-days w-4 text-center text-sky-500"></i> Work Calendar
+    </a>
+
     <p class="text-[9px] font-black text-emerald-600 uppercase tracking-widest px-2 mt-4 mb-2">Quick Stats</p>
     <div class="mx-1 p-3 rounded-xl bg-green-50 border border-green-100 space-y-2.5">
       <div class="flex justify-between items-center">
