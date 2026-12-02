@@ -28,6 +28,34 @@ class CollegeAdminController extends Controller
         }
     }
 
+    // ── Authorization: safely check student ownership ──────────
+    // Uses college_name as a fallback when college_admin_id column does not yet exist.
+    private function authorizeStudent(CampusStudent $student, CollegeAdmin $college): void
+    {
+        // Primary check: college_admin_id column present and ID matches
+        try {
+            $hasColumn = \Illuminate\Support\Facades\Schema::hasColumn('campus_students', 'college_admin_id');
+            if ($hasColumn) {
+                $owned = ($student->college_admin_id !== null && $student->college_admin_id === $college->id);
+                // Also allow if same college by name when id was never set (legacy row)
+                if (!$owned) {
+                    $owned = (
+                        ($student->college_admin_id === null) &&
+                        strcasecmp(trim($student->college_name ?? ''), trim($college->college_name ?? '')) === 0
+                    );
+                }
+                abort_unless($owned, 403);
+                return;
+            }
+        } catch (\Throwable $e) {
+            // Schema query failed — fall through to name-based check
+        }
+
+        // Fallback when column doesn't exist: match by college_name
+        $owned = strcasecmp(trim($student->college_name ?? ''), trim($college->college_name ?? '')) === 0;
+        abort_unless($owned, 403);
+    }
+
     // ── Auth: Show Login ───────────────────────────────────────
     public function showLogin()
     {
@@ -276,14 +304,14 @@ class CollegeAdminController extends Controller
     public function editStudent(CampusStudent $student)
     {
         $college = Auth::guard('college')->user();
-        abort_if($student->college_admin_id !== $college->id, 403);
+        $this->authorizeStudent($student, $college);
         return view('college.student-edit', compact('college', 'student'));
     }
 
     public function updateStudent(Request $request, CampusStudent $student)
     {
         $college = Auth::guard('college')->user();
-        abort_if($student->college_admin_id !== $college->id, 403);
+        $this->authorizeStudent($student, $college);
 
         $request->validate([
             'name'       => 'required|string|max:255',
@@ -309,7 +337,7 @@ class CollegeAdminController extends Controller
     public function deleteStudent(CampusStudent $student)
     {
         $college = Auth::guard('college')->user();
-        abort_if($student->college_admin_id !== $college->id, 403);
+        $this->authorizeStudent($student, $college);
         $student->delete();
         return back()->with('success', 'Student removed.');
     }
@@ -318,7 +346,7 @@ class CollegeAdminController extends Controller
     public function toggleStudentStatus(Request $request, CampusStudent $student)
     {
         $college = Auth::guard('college')->user();
-        abort_if($student->college_admin_id !== $college->id, 403);
+        $this->authorizeStudent($student, $college);
 
         $request->validate(['status' => 'required|in:approved,rejected,pending']);
         $student->update([
@@ -333,7 +361,7 @@ class CollegeAdminController extends Controller
     public function studentCourses(CampusStudent $student)
     {
         $college = Auth::guard('college')->user();
-        abort_if($student->college_admin_id !== $college->id, 403);
+        $this->authorizeStudent($student, $college);
 
         $enrollments   = CampusEnrollment::with('course')->where('campus_student_id', $student->id)->get();
         $allCourses    = Course::where('is_published', true)->get();
@@ -345,7 +373,7 @@ class CollegeAdminController extends Controller
     public function enrollStudentCourse(Request $request, CampusStudent $student)
     {
         $college = Auth::guard('college')->user();
-        abort_if($student->college_admin_id !== $college->id, 403);
+        $this->authorizeStudent($student, $college);
 
         $request->validate(['course_id' => 'required|exists:courses,id']);
 
@@ -360,7 +388,7 @@ class CollegeAdminController extends Controller
     public function unenrollStudentCourse(Request $request, CampusStudent $student)
     {
         $college = Auth::guard('college')->user();
-        abort_if($student->college_admin_id !== $college->id, 403);
+        $this->authorizeStudent($student, $college);
 
         CampusEnrollment::where('campus_student_id', $student->id)
             ->where('course_id', $request->course_id)
