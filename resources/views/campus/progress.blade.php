@@ -33,15 +33,16 @@
     <div class="glass-card p-5">
         <h3 class="font-extrabold text-slate-900 dark:text-white text-sm mb-4">All Enrolled Courses</h3>
         @forelse($enrollments as $e)
+        @if(!$e->course) @continue @endif
         <div class="mb-4 pb-4 border-b border-slate-100 dark:border-slate-700/50 last:border-0 last:mb-0 last:pb-0">
             <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-3">
                     <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white text-sm font-black flex-shrink-0">
-                        {{ strtoupper(substr($e->course->title, 0, 1)) }}
+                        {{ strtoupper(substr($e->course->title ?? '?', 0, 1)) }}
                     </div>
                     <div>
-                        <p class="text-xs font-bold text-slate-900 dark:text-white">{{ $e->course->title }}</p>
-                        <p class="text-[10px] text-slate-500">{{ $e->course->category }} • Started {{ $e->created_at->diffForHumans() }}</p>
+                        <p class="text-xs font-bold text-slate-900 dark:text-white">{{ $e->course->title ?? 'Unknown Course' }}</p>
+                        <p class="text-[10px] text-slate-500">{{ $e->course->category ?? '' }} • Started {{ $e->created_at->diffForHumans() }}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
