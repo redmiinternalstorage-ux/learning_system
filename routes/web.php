@@ -502,6 +502,21 @@ Route::middleware(['auth','staff'])->prefix('staff-portal')->name('staff.')->gro
     Route::post('/tickets/{ticket}/reply',    [\App\Http\Controllers\StaffTicketController::class, 'reply'])->name('tickets.reply');
     Route::post('/tickets/{ticket}/status',   [\App\Http\Controllers\StaffTicketController::class, 'updateStatus'])->name('tickets.status');
     Route::post('/tickets/{ticket}/transfer', [\App\Http\Controllers\StaffTicketController::class, 'transfer'])->name('tickets.transfer');
+
+    // Staff Game Zone
+    Route::get('/gamezone',                        [\App\Http\Controllers\StaffGameController::class, 'lobby'])->name('gamezone.lobby');
+    Route::post('/gamezone/invite',                [\App\Http\Controllers\StaffGameController::class, 'invite'])->name('gamezone.invite');
+    Route::post('/gamezone/accept/{gameId}',       [\App\Http\Controllers\StaffGameController::class, 'accept'])->name('gamezone.accept');
+    Route::post('/gamezone/decline/{gameId}',      [\App\Http\Controllers\StaffGameController::class, 'decline'])->name('gamezone.decline');
+    Route::get('/gamezone/play/{gameId}',          [\App\Http\Controllers\StaffGameController::class, 'play'])->name('gamezone.play');
+    Route::post('/gamezone/move/{gameId}',         [\App\Http\Controllers\StaffGameController::class, 'move'])->name('gamezone.move');
+    Route::get('/gamezone/poll/{gameId}',          [\App\Http\Controllers\StaffGameController::class, 'poll'])->name('gamezone.poll');
+    Route::get('/gamezone/poll-invites',           [\App\Http\Controllers\StaffGameController::class, 'pollInvites'])->name('gamezone.poll-invites');
+    Route::post('/gamezone/resign/{gameId}',       [\App\Http\Controllers\StaffGameController::class, 'resign'])->name('gamezone.resign');
+    Route::get('/gamezone/leaderboard',            [\App\Http\Controllers\StaffGameController::class, 'leaderboard'])->name('gamezone.leaderboard');
+
+    // Staff Calendar
+    Route::get('/calendar', [\App\Http\Controllers\StaffHolidayController::class, 'calendar'])->name('calendar');
 });
 
 // ── Finance Department ────────────────────────────────────────────────────────
@@ -603,8 +618,8 @@ Route::prefix('college')->name('college.')->middleware('college')->group(functio
     Route::post('/profile',                                     [\App\Http\Controllers\CollegeAdminController::class, 'updateProfile'])->name('profile.update');
 });
 
-// Admin manages college accounts
-Route::middleware(['auth', 'admin'])->prefix('admin/colleges')->name('admin.colleges.')->group(function () {
+    // Admin manages college accounts
+    Route::middleware(['auth', 'admin'])->prefix('admin/colleges')->name('admin.colleges.')->group(function () {
     Route::get('/',                         [\App\Http\Controllers\AdminCollegeController::class, 'index'])->name('index');
     Route::get('/create',                   [\App\Http\Controllers\AdminCollegeController::class, 'create'])->name('create');
     Route::post('/',                        [\App\Http\Controllers\AdminCollegeController::class, 'store'])->name('store');
@@ -612,4 +627,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin/colleges')->name('admin.coll
     Route::put('/{college}',                [\App\Http\Controllers\AdminCollegeController::class, 'update'])->name('update');
     Route::delete('/{college}',             [\App\Http\Controllers\AdminCollegeController::class, 'destroy'])->name('destroy');
     Route::post('/{college}/toggle-status', [\App\Http\Controllers\AdminCollegeController::class, 'toggleStatus'])->name('toggle');
+});
+
+// ── Staff Holidays (Admin control) ───────────────────────────────────────────
+Route::middleware(['auth', 'admin'])->prefix('admin/staff-holidays')->name('admin.staff.holidays.')->group(function () {
+    Route::get('/',          [\App\Http\Controllers\StaffHolidayController::class, 'adminIndex'])->name('index');
+    Route::post('/',         [\App\Http\Controllers\StaffHolidayController::class, 'store'])->name('store');
+    Route::delete('/{id}',   [\App\Http\Controllers\StaffHolidayController::class, 'destroy'])->name('destroy');
 });
