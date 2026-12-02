@@ -135,8 +135,21 @@ class AdminMailController extends Controller
             'otp_unverified' => (int) ($agg->otp_pending   ?? 0),
         ];
 
+        // ── Live time-window counts ───────────────────────────────────────
+        $todayCount     = MailLog::whereDate('created_at', today())->count();
+        $thisMonthCount = MailLog::whereYear('created_at', now()->year)
+                                  ->whereMonth('created_at', now()->month)->count();
+        $thisWeekCount  = MailLog::where('created_at', '>=', now()->startOfWeek())->count();
+
+        $timeStats = [
+            'today'      => $todayCount,
+            'this_week'  => $thisWeekCount,
+            'this_month' => $thisMonthCount,
+            'all_time'   => $overallStats['total'],
+        ];
+
         $types = array_keys(MailLog::$typesMeta);
 
-        return view('admin.mail-logs', compact('logs', 'typeCounts', 'overallStats', 'types'));
+        return view('admin.mail-logs', compact('logs', 'typeCounts', 'overallStats', 'timeStats', 'types'));
     }
 }
