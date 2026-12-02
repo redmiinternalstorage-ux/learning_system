@@ -45,10 +45,11 @@
             <h3 class="font-extrabold text-slate-800 text-sm font-outfit">Enrolled Courses ({{ $enrollments->count() }})</h3>
         </div>
         @forelse($enrollments as $e)
+        @if(!$e->course) @continue @endif
         <div class="px-5 py-4 border-b border-slate-100 last:border-0 flex items-center justify-between gap-3">
             <div>
-                <p class="font-bold text-slate-800 text-xs">{{ $e->course->title }}</p>
-                <p class="text-[10px] text-slate-400 mt-0.5">{{ $e->course->category }} • Progress: {{ $e->progress }}%</p>
+                <p class="font-bold text-slate-800 text-xs">{{ $e->course->title ?? 'Unknown Course' }}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">{{ $e->course->category ?? '' }} • Progress: {{ $e->progress }}%</p>
                 <div class="w-32 h-1.5 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
                     <div class="h-full rounded-full bg-indigo-500" style="width:{{ $e->progress }}%"></div>
                 </div>
