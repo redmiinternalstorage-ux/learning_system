@@ -96,9 +96,31 @@ class AdminTaskController extends Controller
         $course  = $submission->task->course;
         $progress = $student->updateCourseProgress($course);
 
+        // Auto-notify student about grade
+        try {
+            $gradeType = $request->grade >= ($submission->task->points * 0.75) ? 'success' : 'info';
+            \App\Models\UserNotification::send(
+                $student->id,
+                '✅ Assignment Graded: ' . $submission->task->title,
+                'Your submission for "' . $submission->task->title . '" has been graded. Score: ' . $request->grade . '/' . $submission->task->points . '. Check feedback!',
+                $gradeType,
+                route('tasks.show', $submission->task_id)
+            );
+        } catch (\Throwable $e) {}
+
         // If progress is 100%, trigger automatic certificate delivery
         if ($progress >= 100) {
             $this->checkAndSendCertificate($submission);
+            // Auto-notify student about certificate
+            try {
+                \App\Models\UserNotification::send(
+                    $student->id,
+                    '🏆 Certificate Ready: ' . $course->title,
+                    'Congratulations! You have completed "' . $course->title . '". Your certificate is ready to download! 🎉',
+                    'success',
+                    route('certificates.mine')
+                );
+            } catch (\Throwable $e) {}
         }
         // ────────────────────────────────────────────────────────────────────
 
@@ -150,9 +172,7 @@ class AdminTaskController extends Controller
             $student->email,
             $student->name,
             $student->id,
-            fn() => Mail::to($student->email)->send(
-                new CourseCertificateMail($student, $course, $completedDate, $certificateUrl)
-            ),
+            fn() => new CourseCertificateMail($student, $course, $completedDate, $certificateUrl),
             'system:grade',
         );
     }
