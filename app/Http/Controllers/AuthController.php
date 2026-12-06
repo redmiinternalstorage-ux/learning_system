@@ -103,6 +103,23 @@ class AuthController extends Controller
                     ->with('welcome', 'Welcome back, ' . $user->name . '!');
             }
 
+            // Auto-notify: Login activity notification (once per day check via cache)
+            try {
+                $cacheKey = 'lc_login_notif_' . $user->id . '_' . now()->setTimezone('Asia/Kolkata')->format('Y-m-d');
+                if (!\Illuminate\Support\Facades\Cache::has($cacheKey)) {
+                    $hour = now()->setTimezone('Asia/Kolkata')->hour;
+                    $greet = $hour < 12 ? 'Good Morning' : ($hour < 17 ? 'Good Afternoon' : ($hour < 21 ? 'Good Evening' : 'Good Night'));
+                    \App\Models\UserNotification::send(
+                        $user->id,
+                        '👋 ' . $greet . ', ' . $user->name . '!',
+                        'You logged in on ' . now()->setTimezone('Asia/Kolkata')->format('d M Y, h:i A') . ' IST. Welcome back to Learning Curve!',
+                        'info',
+                        route('dashboard')
+                    );
+                    \Illuminate\Support\Facades\Cache::put($cacheKey, true, now()->endOfDay());
+                }
+            } catch (\Throwable $e) {}
+
             return redirect()->route('dashboard')
                 ->with('welcome', 'Welcome back, ' . $user->name . '! 👋');
         }
