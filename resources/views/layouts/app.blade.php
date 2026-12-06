@@ -172,7 +172,7 @@
         </div>
         <div class="min-w-0">
             <p class="text-slate-900 font-bold text-xs truncate">{{ Auth::user()->name }}</p>
-            <p class="text-slate-500 text-[10px] truncate">{{ Auth::user()->email }}</p>
+            <p class="text-slate-500 text-[10px] truncate" id="sidebar-greeting">{{ now()->setTimezone('Asia/Kolkata')->hour < 12 ? '☀️ Good Morning' : (now()->setTimezone('Asia/Kolkata')->hour < 17 ? '🌤️ Good Afternoon' : (now()->setTimezone('Asia/Kolkata')->hour < 21 ? '🌆 Good Evening' : '🌙 Good Night')) }}</p>
         </div>
     </div>
 
@@ -327,8 +327,12 @@
                         </div>
                     </div>
                     {{-- Footer --}}
-                    <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50">
-                        <p class="text-[9px] text-slate-400 font-medium text-center">Learning Curve • Real-time notifications</p>
+                    <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50 flex items-center justify-center gap-1.5">
+                        <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="8" cy="8" r="8" fill="#1D9BF0"/>
+                            <path d="M4.5 8.5L6.8 10.8L11.5 5.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <p class="text-[9px] text-slate-400 font-medium">Learning Curve • Activity Notifications</p>
                     </div>
                 </div>
             </div>
@@ -347,7 +351,7 @@
                 </a>
                 <div class="hidden sm:block">
                     <p class="font-bold text-slate-900 text-xs leading-none">{{ Auth::user()->name }}</p>
-                    <p class="text-slate-400 text-[10px] mt-0.5">Student</p>
+                    <p class="text-slate-400 text-[10px] mt-0.5" id="greeting-role-line">Student</p>
                 </div>
             </div>
         </div>
@@ -548,12 +552,19 @@ function renderNotifications(list) {
         <div class="flex items-start gap-3 px-4 py-3 border-b border-slate-100 hover:bg-slate-50 transition cursor-pointer
                     ${ !n.is_read ? 'bg-indigo-50/40' : '' }"
              onclick="readNotif(${n.id}, '${n.link || ''}', this)">
-            <div style="background:${bg};width:2rem;height:2rem;border-radius:.75rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+            <div style="background:${bg};width:2rem;height:2rem;border-radius:.75rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;">
                 <i class="fa-solid ${n.icon} text-white text-[11px]"></i>
             </div>
             <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-1">
-                    <p class="text-xs font-bold text-slate-800 leading-tight truncate">${n.title}</p>
+                    <div class="flex items-center gap-1 min-w-0">
+                        <p class="text-xs font-bold text-slate-800 leading-tight truncate">${n.title}</p>
+                        {{-- Learning Curve blue tick --}}
+                        <svg class="flex-shrink-0 w-3 h-3" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" title="Learning Curve">
+                            <circle cx="8" cy="8" r="8" fill="#1D9BF0"/>
+                            <path d="M4.5 8.5L6.8 10.8L11.5 5.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
                     ${ !n.is_read ? '<span class="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0"></span>' : '' }
                 </div>
                 <p class="text-[11px] text-slate-500 mt-0.5 leading-snug line-clamp-2">${n.message}</p>
@@ -733,6 +744,32 @@ async function loadUserExportHistory() {
         container.innerHTML = '<p class="text-center text-rose-500 text-[11px] py-3">Failed to load history.</p>';
     }
 }
+
+// ── India Time Greeting ──────────────────────────────────────────
+function getIndiaGreeting() {
+    // India Standard Time = UTC+5:30
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const istTime = new Date(utc + (5.5 * 3600000));
+    const hour = istTime.getHours();
+    if (hour >= 5 && hour < 12)  return { text: '☀️ Good Morning',   emoji: '☀️' };
+    if (hour >= 12 && hour < 17) return { text: '🌤️ Good Afternoon', emoji: '🌤️' };
+    if (hour >= 17 && hour < 21) return { text: '🌆 Good Evening',   emoji: '🌆' };
+    return { text: '🌙 Good Night', emoji: '🌙' };
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const g = getIndiaGreeting();
+    // Update topbar role line to show greeting
+    const roleLine = document.getElementById('greeting-role-line');
+    if (roleLine) roleLine.textContent = g.text;
+    // Update dashboard heading if present
+    const dashGreet = document.getElementById('dashboard-greeting');
+    if (dashGreet) {
+        const name = dashGreet.dataset.name || '';
+        dashGreet.textContent = g.text + ', ' + name + '!';
+    }
+});
 
 function showStudentToastNotice(msg, type = 'success') {
     let container = document.getElementById('student-toast-container');
