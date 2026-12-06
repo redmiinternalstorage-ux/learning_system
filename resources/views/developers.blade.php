@@ -65,10 +65,13 @@
         {{-- Signature Footer --}}
         <div class="pt-6 mt-6 border-t border-white/10 text-center">
           <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Digital Signature</p>
-          <div class="h-12 flex items-center justify-center">
-            <svg viewBox="0 0 240 50" class="w-48 h-10 text-emerald-400 fill-current opacity-90 stroke-current" style="stroke-width:1.5;stroke-linecap:round">
-              <path d="M 20,35 C 30,10 45,5 50,30 C 55,45 65,15 80,25 C 95,35 110,10 125,28 C 140,40 155,15 170,25 C 185,35 200,20 220,30 M 15,38 L 225,38" fill="none" stroke="currentColor"/>
-              <text x="35" y="32" font-family="'Brush Script MT', 'Dancing Script', cursive, sans-serif" font-size="24" fill="currentColor" stroke="none">Pratik Savaliya</text>
+          <div class="h-16 flex items-center justify-center">
+            <svg viewBox="0 0 280 60" class="w-56 h-14 opacity-90" xmlns="http://www.w3.org/2000/svg">
+              <!-- Signature stroke for Pratik -->
+              <path d="M18,42 C22,22 32,16 40,32 C46,42 52,20 65,30 C74,36 80,18 94,28 C108,38 118,15 132,26 C142,34 150,20 162,30 C172,38 185,20 198,30 C210,38 222,24 240,34" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M18,46 L242,46" stroke="#34d399" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+              <!-- Name in cursive style -->
+              <text x="50" y="22" font-family="'Dancing Script','Brush Script MT',cursive" font-size="20" fill="#34d399" opacity="0.95">Pratik Savaliya</text>
             </svg>
           </div>
         </div>
@@ -113,10 +116,11 @@
         {{-- Signature Footer --}}
         <div class="pt-6 mt-6 border-t border-white/10 text-center">
           <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Digital Signature</p>
-          <div class="h-12 flex items-center justify-center">
-            <svg viewBox="0 0 240 50" class="w-48 h-10 text-indigo-400 fill-current opacity-90 stroke-current" style="stroke-width:1.5;stroke-linecap:round">
-              <path d="M 25,32 C 40,12 55,8 65,28 C 75,42 85,18 100,28 C 115,38 130,12 145,26 C 160,38 175,18 195,28 M 20,38 L 220,38" fill="none" stroke="currentColor"/>
-              <text x="45" y="32" font-family="'Brush Script MT', 'Dancing Script', cursive, sans-serif" font-size="24" fill="currentColor" stroke="none">Hani Boghara</text>
+          <div class="h-16 flex items-center justify-center">
+            <svg viewBox="0 0 280 60" class="w-56 h-14 opacity-90" xmlns="http://www.w3.org/2000/svg">
+              <path d="M20,40 C28,18 42,12 52,30 C60,44 68,16 84,26 C98,36 112,14 126,24 C140,34 155,16 170,28 C182,38 196,18 215,30 C226,38 236,22 250,32" fill="none" stroke="#818cf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M20,46 L252,46" stroke="#818cf8" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+              <text x="50" y="22" font-family="'Dancing Script','Brush Script MT',cursive" font-size="20" fill="#a5b4fc" opacity="0.95">Hani Boghara</text>
             </svg>
           </div>
         </div>
@@ -161,10 +165,11 @@
         {{-- Signature Footer --}}
         <div class="pt-6 mt-6 border-t border-white/10 text-center">
           <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Digital Signature</p>
-          <div class="h-12 flex items-center justify-center">
-            <svg viewBox="0 0 240 50" class="w-48 h-10 text-purple-400 fill-current opacity-90 stroke-current" style="stroke-width:1.5;stroke-linecap:round">
-              <path d="M 20,30 C 35,10 50,5 60,28 C 70,45 85,15 100,25 C 115,35 130,10 150,28 C 165,40 180,15 205,30 M 15,38 L 225,38" fill="none" stroke="currentColor"/>
-              <text x="35" y="32" font-family="'Brush Script MT', 'Dancing Script', cursive, sans-serif" font-size="24" fill="currentColor" stroke="none">Arpit Kalathiya</text>
+          <div class="h-16 flex items-center justify-center">
+            <svg viewBox="0 0 280 60" class="w-56 h-14 opacity-90" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18,38 C26,16 40,10 50,28 C58,42 66,14 82,24 C96,34 110,12 124,22 C138,32 152,14 168,26 C180,36 194,16 212,28 C224,36 238,20 254,30" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M18,46 L256,46" stroke="#c084fc" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+              <text x="42" y="22" font-family="'Dancing Script','Brush Script MT',cursive" font-size="20" fill="#d8b4fe" opacity="0.95">Arpit Kalathiya</text>
             </svg>
           </div>
         </div>
