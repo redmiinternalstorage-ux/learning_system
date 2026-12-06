@@ -2,143 +2,148 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Welcome to Learning Curve</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#060018}
-  .outer{padding:32px 16px}
-  .wrap{max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-  .bar-top{height:6px;background:linear-gradient(90deg,#6366f1,#8b5cf6,#10b981,#0ea5e9)}
-  .bar-bot{height:6px;background:linear-gradient(90deg,#0ea5e9,#10b981,#8b5cf6,#6366f1)}
-  .hd{background:linear-gradient(135deg,#312e81 0%,#4338ca 60%,#6366f1 100%);padding:44px 40px 36px;text-align:center;position:relative;overflow:hidden}
-  .hd::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.08)}
-  .hd-icon{width:76px;height:76px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.3);border-radius:22px;display:inline-flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:18px}
-  .hd h1{color:#fff;font-size:25px;font-weight:900}
-  .hd p{color:rgba(255,255,255,.85);font-size:13.5px;margin-top:7px}
-  .badge{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;padding:5px 18px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-top:14px}
-  .bd{padding:36px 40px 28px}
-  .greet{font-size:20px;font-weight:900;color:#0f172a;margin-bottom:12px}
-  .greet span{color:#4f46e5}
-  .txt{font-size:14px;color:#475569;line-height:1.8;margin-bottom:16px}
-  .card{background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:18px;padding:22px 24px;margin:22px 0}
-  .card-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#312e81;margin-bottom:14px}
-  .row{display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px dashed #cbd5e1}
-  .row:last-child{border-bottom:none;padding-bottom:0}
-  .lbl{color:#64748b;font-weight:600}
-  .val{color:#0f172a;font-weight:800}
-  .cta-wrap{text-align:center;margin:28px 0 20px}
-  .cta{display:inline-block;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;text-decoration:none;font-size:15px;font-weight:800;padding:16px 44px;border-radius:14px;box-shadow:0 6px 20px rgba(79,70,229,.35)}
-  .ft{background:#0f172a;padding:28px 40px;text-align:center}
-  .ft-brand{font-size:17px;font-weight:900;color:#fff;margin-bottom:6px}
-  .ft-brand span{color:#818cf8}
-  .ft-sub{font-size:11.5px;color:#94a3b8;line-height:1.7;margin-top:4px}
-  @media(max-width:600px){.hd,.bd,.ft{padding-left:22px;padding-right:22px}}
-</style>
 </head>
-<body>
-<div class="outer">
-<div class="wrap">
-  <div class="bar-top"></div>
+<body style="margin:0;padding:0;background-color:#f1f5f9;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;">
+<tr>
+<td align="center" style="padding:24px 12px;">
+
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#ffffff;">
+
+  {{-- ===== HEADER ===== --}}
+  <tr>
+    <td bgcolor="#059669" style="background-color:#059669;padding:32px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="52" style="vertical-align:middle;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td bgcolor="#ffffff" width="44" height="44" align="center" valign="middle" style="background-color:#ffffff;width:44px;height:44px;border-radius:10px;color:#059669;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:20px;font-weight:700;">LC</td>
+              </tr>
+            </table>
+          </td>
+          <td style="vertical-align:middle;padding-left:14px;">
+            <span style="color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:20px;font-weight:700;">Learning Curve</span><br>
+            <span style="color:#d1fae5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;">LJ University</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
 
   @if($user->role === 'staff')
-  {{-- STAFF WELCOME EMAIL --}}
-  <div class="hd">
-    <div class="hd-icon">💼</div>
-    <h1>Welcome to the Staff Team!</h1>
-    <p>Official Team Member Account Registration</p>
-    <div class="badge">✨ Staff Member</div>
-  </div>
-
-  <div class="bd">
-    <p class="greet">Welcome aboard, <span>{{ $user->name }}</span>! 🚀</p>
-    <p class="txt">
-      We are excited to welcome you to the <strong>Learning Curve Staff Team</strong>!
-      Your official staff account has been created by the Main Admin. You can now access your dedicated Staff Portal to manage support tickets, live chats, daily attendance, and assigned tasks.
-    </p>
-
-    <div class="card">
-      <div class="card-title">👤 Staff Credentials &amp; Profile</div>
-      <div class="row"><span class="lbl">Full Name</span><span class="val">{{ $user->name }}</span></div>
-      <div class="row"><span class="lbl">Official Email</span><span class="val">{{ $user->email }}</span></div>
-      <div class="row"><span class="lbl">Position</span><span class="val">{{ $user->position ?? 'Staff Member' }}</span></div>
-      <div class="row"><span class="lbl">Daily Rate</span><span class="val">₹1,000 / Present Day</span></div>
-      <div class="row"><span class="lbl">Joining Date</span><span class="val">{{ $user->created_at->format('d M Y') }}</span></div>
-    </div>
-
-    <p class="txt" style="font-weight:800;color:#1e1b4b;margin-bottom:12px">Key Staff Portal Features:</p>
-
-    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:10px 0">
-      <tr>
-        <td style="width:50%;vertical-align:top;padding-right:5px">
-          <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:10px">
-            <span style="font-size:20px;display:block;margin-bottom:5px">📅</span>
-            <div style="font-size:12.5px;font-weight:800;color:#1e1b4b">Daily Attendance</div>
-            <div style="font-size:11.5px;color:#64748b">Mark Present to earn ₹1,000/day</div>
-          </div>
-          <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px">
-            <span style="font-size:20px;display:block;margin-bottom:5px">💬</span>
-            <div style="font-size:12.5px;font-weight:800;color:#1e1b4b">Live Chat &amp; Tickets</div>
-            <div style="font-size:11.5px;color:#64748b">Support users &amp; transfer chats</div>
-          </div>
-        </td>
-        <td style="width:50%;vertical-align:top;padding-left:5px">
-          <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:10px">
-            <span style="font-size:20px;display:block;margin-bottom:5px">📋</span>
-            <div style="font-size:12.5px;font-weight:800;color:#1e1b4b">Assigned Tasks</div>
-            <div style="font-size:11.5px;color:#64748b">View tasks assigned directly to you</div>
-          </div>
-          <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px">
-            <span style="font-size:20px;display:block;margin-bottom:5px">💳</span>
-            <div style="font-size:12.5px;font-weight:800;color:#1e1b4b">Salary &amp; Bank Details</div>
-            <div style="font-size:11.5px;color:#64748b">Track payouts &amp; update bank A/C</div>
-          </div>
-        </td>
-      </tr>
-    </table>
-
-    <div class="cta-wrap">
-      <a href="{{ config('app.url') }}/login" class="cta">🚀 Log In to Staff Portal</a>
-    </div>
-  </div>
-
+  {{-- ================= STAFF WELCOME ================= --}}
+  <tr>
+    <td style="padding:36px 40px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <span style="display:inline-block;background-color:#ecfdf5;border:1px solid #6ee7b7;color:#047857;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border-radius:4px;">[INFO] Staff Member</span>
+      <h1 style="margin:16px 0 8px;font-size:24px;line-height:1.3;color:#0f172a;">Welcome to the team, {{ $user->name }}!</h1>
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569;">
+        Your official staff account has been created by the Main Admin. You can now access the
+        Staff Portal to manage support tickets, live chats, daily attendance, and assigned tasks.
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:8px 40px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+        <tr>
+          <td style="padding:8px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Full Name</td>
+          <td align="right" style="padding:8px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ $user->name }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Official Email</td>
+          <td align="right" style="padding:8px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ $user->email }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Position</td>
+          <td align="right" style="padding:8px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ $user->position ?? 'Staff Member' }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 20px;font-size:13px;color:#64748b;">Joining Date</td>
+          <td align="right" style="padding:8px 20px;font-size:13px;font-weight:700;color:#0f172a;">{{ $user->created_at->format('d M Y') }}</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" style="padding:28px 40px 8px;">
+      <a href="{{ config('app.url') }}/admin/login" style="display:inline-block;background-color:#059669;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:6px;">Access Staff Portal</a>
+    </td>
+  </tr>
   @else
-  {{-- GENERAL MEMBER WELCOME EMAIL --}}
-  <div class="hd">
-    <div class="hd-icon">🎉</div>
-    <h1>Welcome Aboard!</h1>
-    <p>Your learning journey starts right now</p>
-    <div class="badge">✨ New Member</div>
-  </div>
-
-  <div class="bd">
-    <p class="greet">Hey <span>{{ $user->name }}</span>, Congratulations! 🚀</p>
-    <p class="txt">
-      We're thrilled to have you join <strong>Learning Curve</strong>! Your account has been successfully created.
-    </p>
-
-    <div class="card">
-      <div class="card-title">👤 Your Account Details</div>
-      <div class="row"><span class="lbl">Full Name</span><span class="val">{{ $user->name }}</span></div>
-      <div class="row"><span class="lbl">Email</span><span class="val">{{ $user->email }}</span></div>
-      <div class="row"><span class="lbl">Role</span><span class="val">{{ ucfirst($user->role) }}</span></div>
-      <div class="row"><span class="lbl">Joined</span><span class="val">{{ $user->created_at->format('d M Y') }}</span></div>
-    </div>
-
-    <div class="cta-wrap">
-      <a href="{{ config('app.url') }}/dashboard" class="cta">🚀 Go to My Dashboard</a>
-    </div>
-  </div>
+  {{-- ================= STUDENT / MEMBER WELCOME ================= --}}
+  <tr>
+    <td style="padding:36px 40px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <span style="display:inline-block;background-color:#ecfdf5;border:1px solid #6ee7b7;color:#047857;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border-radius:4px;">[SUCCESS] Account Created</span>
+      <h1 style="margin:16px 0 8px;font-size:24px;line-height:1.3;color:#0f172a;">Welcome aboard, {{ $user->name }}!</h1>
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569;">
+        Your account has been successfully created. Your learning journey with
+        <strong>Learning Curve</strong> starts right now.
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:8px 40px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+        <tr>
+          <td style="padding:8px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Full Name</td>
+          <td align="right" style="padding:8px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ $user->name }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Email</td>
+          <td align="right" style="padding:8px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ $user->email }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 20px;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;">Role</td>
+          <td align="right" style="padding:8px 20px;font-size:13px;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">{{ ucfirst($user->role) }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 20px;font-size:13px;color:#64748b;">Joined</td>
+          <td align="right" style="padding:8px 20px;font-size:13px;font-weight:700;color:#0f172a;">{{ $user->created_at->format('d M Y') }}</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" style="padding:28px 40px 8px;">
+      <a href="{{ config('app.url') }}/dashboard" style="display:inline-block;background-color:#059669;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:6px;">Go to My Dashboard</a>
+    </td>
+  </tr>
   @endif
 
-  <div class="bar-bot"></div>
+  {{-- ===== BODY FOOTER NOTE ===== --}}
+  <tr>
+    <td style="padding:20px 40px 36px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:13px;line-height:1.7;color:#64748b;">
+      If the button above does not work, copy and paste this link into your browser:<br>
+      <a href="{{ config('app.url') }}/dashboard" style="color:#059669;text-decoration:none;word-break:break-all;">{{ config('app.url') }}/dashboard</a>
+    </td>
+  </tr>
 
-  <div class="ft">
-    <div class="ft-brand">Learning <span>Curve</span></div>
-    <div class="ft-sub">© {{ date('Y') }} Learning Curve. All rights reserved.</div>
-  </div>
+  {{-- ===== FOOTER ===== --}}
+  <tr>
+    <td bgcolor="#0f172a" style="background-color:#0f172a;padding:28px 40px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <span style="color:#ffffff;font-size:15px;font-weight:700;">Learning Curve</span>
+      <span style="color:#334155;"> &nbsp;|&nbsp; </span>
+      <span style="color:#94a3b8;font-size:13px;">LJ University</span>
+      <span style="color:#334155;"> &nbsp;|&nbsp; </span>
+      <span style="color:#94a3b8;font-size:13px;">&copy; 2025</span>
+      <div style="margin-top:14px;">
+        <a href="{{ config('app.url') }}" style="color:#34d399;font-size:12px;text-decoration:none;">Home</a>
+        <span style="color:#334155;"> &nbsp;&middot;&nbsp; </span>
+        <a href="{{ config('app.url') }}/dashboard" style="color:#34d399;font-size:12px;text-decoration:none;">Dashboard</a>
+        <span style="color:#334155;"> &nbsp;&middot;&nbsp; </span>
+        <a href="{{ config('app.url') }}/courses" style="color:#34d399;font-size:12px;text-decoration:none;">Courses</a>
+      </div>
+    </td>
+  </tr>
 
-</div>
-</div>
+</table>
+
+</td>
+</tr>
+</table>
 </body>
 </html>
