@@ -218,6 +218,17 @@ class CertificateController extends Controller
         // Set progress to 100% — completes the course
         $user->courses()->updateExistingPivot($course->id, ['progress' => 100]);
 
+        // Auto-notify: Course completed
+        try {
+            \App\Models\UserNotification::send(
+                $user->id,
+                '🏆 Course Completed: ' . $course->title,
+                'Congratulations! You have completed "' . $course->title . '". Your certificate is ready to download!',
+                'success',
+                route('certificates.mine')
+            );
+        } catch (\Throwable $e) {}
+
         // Send certificate email instantly
         try {
             \App\Helpers\MailLogger::log(
