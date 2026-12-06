@@ -221,7 +221,7 @@
 
                 {{-- ─ MAIN ADMIN ─ --}}
                 @if(Auth::user()->isAdmin())
-                <div onclick="selectDepartment('admin', 'Main Admin Panel', 'Complete system control — users, courses, analytics & configuration.', {{ Auth::user()->isAdmin() ? 'true' : 'false' }})"
+                <div onclick="selectDepartment('admin', 'Main Admin Panel', 'Complete system control — users, courses, analytics & configuration.', true)"
                      class="role-card card-admin au2">
                     <div class="flex items-center gap-4">
                         <div class="card-icon shadow-md shadow-emerald-500/20"
@@ -235,7 +235,7 @@
                                     <i class="fa-solid fa-crown text-[8px]"></i> Full Access
                                 </span>
                             </div>
-                            <p class="text-slate-500 text-[11px] mb-3">Complete system control — users, courses, analytics, settings & all modules</p>
+                            <p class="text-slate-500 text-[11px] mb-3">Complete system control — users, courses, analytics, settings &amp; all modules</p>
                             <div class="flex flex-wrap gap-1.5">
                                 <span class="perm-pill"><i class="fa-solid fa-users"></i> Users</span>
                                 <span class="perm-pill"><i class="fa-solid fa-book-open"></i> Courses</span>
@@ -248,10 +248,9 @@
                 </div>
                 @endif
 
-                {{-- ─ STAFF PORTAL ─ --}}
+                {{-- ─ STAFF PORTAL — dedicated login page ─ --}}
                 @if(Auth::user()->isAdmin() || Auth::user()->isStaff())
-                <div onclick="selectDepartment('staff', 'Staff Department', 'Enter your password to access the Staff Department.', false)"
-                     class="role-card card-staff au3">
+                <a href="{{ route('staff.login') }}" class="role-card card-staff au3">
                     <div class="flex items-center gap-4">
                         <div class="card-icon shadow-md shadow-teal-500/20"
                              style="background: linear-gradient(135deg, #0d9488, #0f766e);">
@@ -261,51 +260,55 @@
                             <div class="flex items-center gap-2 flex-wrap mb-1">
                                 <p class="text-slate-900 font-extrabold text-base leading-none font-outfit">Staff Department</p>
                                 <span class="role-badge bg-teal-50 text-teal-800 border border-teal-200">
-                                    <i class="fa-solid fa-user-check text-[8px]"></i> Staff Hub
+                                    <i class="fa-solid fa-lock text-[8px]"></i> Login Required
                                 </span>
                             </div>
                             <p class="text-slate-500 text-[11px] mb-3">
-                                Work logs, attendance, bank details, chat support transfer & ticket management
+                                Work logs, attendance, bank details, chat support &amp; ticket management
                             </p>
                             <div class="flex flex-wrap gap-1.5">
-                                <span class="perm-pill"><i class="fa-solid fa-calendar-check"></i> Attendance</span>
-                                <span class="perm-pill"><i class="fa-solid fa-building-columns"></i> Bank Details</span>
-                                <span class="perm-pill"><i class="fa-solid fa-money-bill"></i> Salary Breakdown</span>
-                                <span class="perm-pill"><i class="fa-solid fa-comments"></i> Learning Curve Team Chat</span>
+                                <span class="perm-pill" style="background:#f0fdfa;border-color:#99f6e4;color:#0f766e"><i class="fa-solid fa-calendar-check"></i> Attendance</span>
+                                <span class="perm-pill" style="background:#f0fdfa;border-color:#99f6e4;color:#0f766e"><i class="fa-solid fa-building-columns"></i> Bank Details</span>
+                                <span class="perm-pill" style="background:#f0fdfa;border-color:#99f6e4;color:#0f766e"><i class="fa-solid fa-money-bill"></i> Salary</span>
+                                <span class="perm-pill" style="background:#f0fdfa;border-color:#99f6e4;color:#0f766e"><i class="fa-solid fa-comments"></i> Team Chat</span>
                             </div>
                         </div>
-                        <i class="fa-solid fa-arrow-right arrow-icon text-slate-400 text-sm flex-shrink-0"></i>
+                        <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+                            <i class="fa-solid fa-lock text-teal-400 text-xs"></i>
+                            <i class="fa-solid fa-arrow-right arrow-icon text-slate-400 text-sm"></i>
+                        </div>
                     </div>
-                </div>
+                </a>
                 @endif
 
-                {{-- ─ FINANCE DEPARTMENT ─ --}}
+                {{-- ─ FINANCE DEPARTMENT — dedicated login page ─ --}}
                 @if(Auth::user()->isAdmin() || Auth::user()->isFinance())
-                {{-- Finance ALWAYS requires password verification, even for finance users --}}
-                <div onclick="selectDepartment('finance', 'Finance Department', 'Payroll processing, salary payouts, transactions & monetary balance controls.', false)"
-                     class="role-card card-finance au3">
+                <a href="{{ route('finance.login') }}" class="role-card card-finance au3">
                     <div class="flex items-center gap-4">
                         <div class="card-icon shadow-md shadow-amber-500/20"
-                             style="background: linear-gradient(135deg, #d97706, #059669);">
+                             style="background: linear-gradient(135deg, #d97706, #b45309);">
                             <i class="fa-solid fa-building-columns text-white text-lg"></i>
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2 flex-wrap mb-1">
                                 <p class="text-slate-900 font-extrabold text-base leading-none font-outfit">Finance Department</p>
                                 <span class="role-badge bg-amber-50 text-amber-800 border border-amber-200">
-                                    <i class="fa-solid fa-shield text-[8px]"></i> Finance Hub
+                                    <i class="fa-solid fa-lock text-[8px]"></i> Login Required
                                 </span>
                             </div>
-                            <p class="text-slate-500 text-[11px] mb-3">Payroll, salary processing, client payments, transfers & financial audit logs</p>
+                            <p class="text-slate-500 text-[11px] mb-3">Payroll, salary processing, client payments, transfers &amp; financial audit logs</p>
                             <div class="flex flex-wrap gap-1.5">
-                                <span class="perm-pill"><i class="fa-solid fa-money-bill-wave"></i> Payroll</span>
-                                <span class="perm-pill"><i class="fa-solid fa-receipt"></i> Transactions</span>
-                                <span class="perm-pill"><i class="fa-solid fa-piggy-bank"></i> Reserve Bank</span>
+                                <span class="perm-pill" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><i class="fa-solid fa-money-bill-wave"></i> Payroll</span>
+                                <span class="perm-pill" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><i class="fa-solid fa-receipt"></i> Transactions</span>
+                                <span class="perm-pill" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><i class="fa-solid fa-piggy-bank"></i> Reserve Bank</span>
                             </div>
                         </div>
-                        <i class="fa-solid fa-arrow-right arrow-icon text-slate-400 text-sm flex-shrink-0"></i>
+                        <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+                            <i class="fa-solid fa-lock text-amber-400 text-xs"></i>
+                            <i class="fa-solid fa-arrow-right arrow-icon text-slate-400 text-sm"></i>
+                        </div>
                     </div>
-                </div>
+                </a>
                 @endif
 
             </div>
@@ -343,131 +346,16 @@
         </div>
     </div>
 
-    <!-- ═══════════════════ DEPARTMENT AUTH MODAL ═══════════════════ -->
-    <div id="dept-auth-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative" id="dept-modal-card">
-            <button onclick="closeDeptModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full flex items-center justify-center bg-slate-100">
-                <i class="fa-solid fa-xmark text-sm"></i>
-            </button>
-
-            <div class="flex items-center gap-3 mb-4">
-                <div id="modal-icon-wrap" class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg text-white text-xl" style="background: linear-gradient(135deg,#059669,#0d9488)">
-                    <i id="modal-dept-icon" class="fa-solid fa-shield-halved"></i>
-                </div>
-                <div>
-                    <h3 id="modal-dept-title" class="font-extrabold text-slate-900 text-lg font-outfit">Department Verification</h3>
-                    <p id="modal-dept-sub" class="text-emerald-700 text-[10px] font-black uppercase tracking-widest">Security Gate — Password Required</p>
-                </div>
-            </div>
-
-            {{-- Error from server --}}
-            @if(session('error'))
-            <div class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-                <i class="fa-solid fa-circle-exclamation flex-shrink-0"></i> {{ session('error') }}
-            </div>
-            @endif
-
-            <div class="mb-4 p-3 rounded-xl border text-xs font-medium flex items-start gap-2" id="modal-info-box" style="background:#f0fdf4;border-color:#d1fae5;color:#065f46">
-                <i class="fa-solid fa-lock flex-shrink-0 mt-0.5"></i>
-                <p id="modal-dept-desc">Enter your account password to verify access to this department. This keeps your portal secure.</p>
-            </div>
-
-            <form method="POST" action="{{ route('admin.verify-department') }}" class="space-y-4" id="dept-verify-form">
-                @csrf
-                <input type="hidden" name="department" id="modal-dept-input" value="">
-
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Account Password</label>
-                    <div class="relative">
-                        <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input type="password" name="password" id="dept-password-input" required placeholder="Enter your password"
-                               class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-medium bg-slate-50">
-                        <button type="button" onclick="toggleDeptPwd()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                            <i id="dept-eye-icon" class="fa-regular fa-eye text-sm"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="pt-1 flex items-center justify-end gap-3">
-                    <button type="button" onclick="closeDeptModal()"
-                            class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-                        Cancel
-                    </button>
-                    <button type="submit" id="modal-submit-btn"
-                            class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md transition flex items-center gap-1.5"
-                            style="background: linear-gradient(135deg,#059669,#0d9488)">
-                        <i class="fa-solid fa-lock-open"></i> Verify &amp; Enter
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+    <!-- ═══════════════════ (Modal removed — staff & finance use dedicated login pages) ═══════════════════ -->
 
     <script>
-        // Department configs
-        var deptConfig = {
-            admin:   { icon:'fa-crown',          bg:'linear-gradient(135deg,#059669,#0d9488)', sub:'text-emerald-700', infoBg:'#f0fdf4', infoBorder:'#d1fae5', infoText:'#065f46', btnBg:'linear-gradient(135deg,#059669,#0d9488)' },
-            staff:   { icon:'fa-users-gear',     bg:'linear-gradient(135deg,#0d9488,#0f766e)', sub:'text-teal-700',   infoBg:'#f0fdfa', infoBorder:'#99f6e4', infoText:'#115e59', btnBg:'linear-gradient(135deg,#0d9488,#0f766e)' },
-            finance: { icon:'fa-building-columns',bg:'linear-gradient(135deg,#d97706,#b45309)', sub:'text-amber-700', infoBg:'#fffbeb', infoBorder:'#fde68a', infoText:'#92400e', btnBg:'linear-gradient(135deg,#d97706,#b45309)' }
-        };
-
+        // Only Main Admin card uses this — submits the direct form (already authenticated as admin)
         function selectDepartment(deptKey, title, desc, isPrimary) {
-            // isPrimary is now NEVER true for staff/finance — always show modal
-            openDeptModal(deptKey, title, desc);
-        }
-
-        function openDeptModal(deptKey, title, desc) {
-            var cfg = deptConfig[deptKey] || deptConfig.admin;
-
-            document.getElementById('modal-dept-input').value  = deptKey;
-            document.getElementById('modal-dept-title').textContent = title;
-            document.getElementById('modal-dept-desc').textContent  = desc;
-
-            // Apply dept-specific colors
-            document.getElementById('modal-icon-wrap').style.background = cfg.bg;
-            document.getElementById('modal-dept-icon').className = 'fa-solid ' + cfg.icon;
-            document.getElementById('modal-dept-sub').className  = 'text-[10px] font-black uppercase tracking-widest ' + cfg.sub;
-
-            var infoBox = document.getElementById('modal-info-box');
-            infoBox.style.background    = cfg.infoBg;
-            infoBox.style.borderColor   = cfg.infoBorder;
-            infoBox.style.color         = cfg.infoText;
-
-            document.getElementById('modal-submit-btn').style.background = cfg.btnBg;
-
-            // Clear password field
-            var pwdField = document.getElementById('dept-password-input');
-            if (pwdField) pwdField.value = '';
-
-            document.getElementById('dept-auth-backdrop').classList.remove('hidden');
-            setTimeout(function(){ if(pwdField) pwdField.focus(); }, 150);
-        }
-
-        function closeDeptModal() {
-            document.getElementById('dept-auth-backdrop').classList.add('hidden');
-        }
-
-        function toggleDeptPwd() {
-            var inp  = document.getElementById('dept-password-input');
-            var icon = document.getElementById('dept-eye-icon');
-            if (inp.type === 'password') {
-                inp.type = 'text';
-                icon.className = 'fa-regular fa-eye-slash text-sm';
-            } else {
-                inp.type = 'password';
-                icon.className = 'fa-regular fa-eye text-sm';
+            if (isPrimary) {
+                document.getElementById('direct-dept-input').value = deptKey;
+                document.getElementById('direct-dept-form').submit();
             }
         }
-
-        // If server returned an error, re-open the modal for the same dept
-        @if(session('error') && request()->has('department'))
-        openDeptModal('{{ request('department') }}', '{{ ucfirst(request('department')) }} Department', 'Incorrect password. Please try again.');
-        @endif
-
-        // Close modal on backdrop click
-        document.getElementById('dept-auth-backdrop').addEventListener('click', function(e) {
-            if (e.target === this) closeDeptModal();
-        });
     </script>
 @include('partials.global-loader')
 </body>
