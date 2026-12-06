@@ -6,7 +6,9 @@ use App\Models\SalaryPayment;
 use App\Models\StaffWorkLog;
 use App\Models\SupportTicket;
 use App\Models\ChatMessage;
+use App\Models\TaskSubmission;
 use App\Models\User;
+use App\Models\UserNotification;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -160,6 +162,33 @@ class StaffWorkLogController extends Controller
             ->latest()
             ->get();
 
+        // Tasks done = assigned tasks with at least one submission
+        $tasksDone = $assignedTasks->isNotEmpty()
+            ? TaskSubmission::whereIn('task_id', $assignedTasks->modelKeys())
+                ->distinct('task_id')
+                ->count('task_id')
+            : 0;
+
+        // Tickets resolved by this staff member (all-time)
+        $ticketsResolved = SupportTicket::where('assigned_to', $user->id)
+            ->where('status', 'resolved')
+            ->count();
+
+        // Active clock session (for Clock In / Out widget)
+        $activeSession = StaffWorkLog::where('user_id', $user->id)
+            ->whereDate('work_date', today())
+            ->whereNotNull('clock_in')
+            ->whereNull('clock_out')
+            ->first();
+
+        // Current IST time (greeting + clock seed)
+        $istNow = Carbon::now('Asia/Kolkata');
+
+        // Unread notifications (bell badge seed)
+        $unreadNotifications = UserNotification::where('user_id', $user->id)
+            ->where('is_read', false)
+            ->count();
+
         // Active chats waiting
         $waitingChats = ChatMessage::where('chat_status', 'waiting')
             ->distinct('session_id')
@@ -171,7 +200,8 @@ class StaffWorkLogController extends Controller
         return view('staff.dashboard', compact(
             'user', 'todayLog', 'presentDaysMonth', 'earnedMonth',
             'totalPresentDays', 'totalEarned', 'logs', 'payments',
-            'assignedTickets', 'assignedTasks', 'waitingChats', 'totalPaid', 'pendingPay'
+            'assignedTickets', 'assignedTasks', 'waitingChats', 'totalPaid', 'pendingPay',
+            'tasksDone', 'ticketsResolved', 'activeSession', 'istNow', 'unreadNotifications'
         ));
     }
 
