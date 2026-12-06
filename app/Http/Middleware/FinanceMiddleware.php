@@ -11,29 +11,27 @@ class FinanceMiddleware
     public function handle(Request $request, Closure $next)
     {
         if (!Auth::check()) {
-            return redirect()->route('admin.login')
+            return redirect()->route('finance.login')
                 ->with('error', 'Please sign in to access the Finance Department portal.');
         }
 
         $user = Auth::user();
 
-        // Finance and main admin can access finance panel
         if (!in_array($user->role, ['finance', 'admin'])) {
-            return redirect()->route('admin.login')
+            return redirect()->route('finance.login')
                 ->with('error', 'Access denied. Finance Department portal is restricted.');
         }
 
-        // Blocked finance users cannot enter
         if ($user->is_blocked) {
             Auth::logout();
-            return redirect()->route('admin.login')
+            return redirect()->route('finance.login')
                 ->with('error', 'Your account has been blocked. Please contact the administrator.');
         }
 
-        // Department isolation check: User must have verified and entered 'finance' department
+        // Department isolation check: User must have authenticated via finance login page
         if (session('active_department') !== 'finance') {
-            return redirect()->route('admin.panel-select')
-                ->with('error', 'Access denied. Please authenticate into the Finance Department portal first.');
+            return redirect()->route('finance.login')
+                ->with('info', 'Please sign in to the Finance Portal first.');
         }
 
         return $next($request);
