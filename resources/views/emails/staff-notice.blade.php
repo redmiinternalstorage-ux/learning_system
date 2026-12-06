@@ -2,70 +2,117 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{{ $noticeTitle }}</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#0f0025}
-  .outer{padding:32px 16px}
-  .wrap{max-width:540px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-  .bar-top{height:5px;background:linear-gradient(90deg,#6366f1,#8b5cf6,#ec4899,#f59e0b)}
-  .bar-bot{height:5px;background:linear-gradient(90deg,#f59e0b,#ec4899,#8b5cf6,#6366f1)}
-  .hd{background:linear-gradient(135deg,#1e1b4b 0%,#312e81 60%,#4338ca 100%);padding:40px 36px 32px;text-align:center;position:relative}
-  .hd-icon{width:64px;height:64px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.25);border-radius:18px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:14px}
-  .hd h1{color:#fff;font-size:22px;font-weight:800}
-  .hd p{color:rgba(255,255,255,.75);font-size:13px;margin-top:6px}
-  .bd{padding:32px 36px 24px}
-  .greet{font-size:18px;font-weight:800;color:#1e293b;margin-bottom:12px}
-  .txt{font-size:13.5px;color:#475569;line-height:1.7;margin-bottom:16px}
-  .card{background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;padding:20px;margin:20px 0}
-  .row{display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-bottom:1px dashed #cbd5e1}
-  .row:last-child{border-bottom:none}
-  .lbl{color:#64748b;font-weight:500}
-  .val{color:#0f172a;font-weight:700}
-  .ft{background:#0f172a;padding:24px 36px;text-align:center}
-  .ft-brand{font-size:15px;font-weight:900;color:#fff}
-  .ft-brand span{color:#818cf8}
-  .ft-sub{font-size:11px;color:#94a3b8;margin-top:4px}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Account Notice - Learning Curve</title>
 </head>
-<body>
-<div class="outer"><div class="wrap">
-  <div class="bar-top"></div>
-  <div class="hd">
-    <div class="hd-icon">
-      @if($actionType === 'blocked') 🚫
-      @elseif($actionType === 'unblocked') ✅
-      @elseif($actionType === 'deleted') ⚠️
-      @else 📝 @endif
-    </div>
-    <h1>{{ $noticeTitle }}</h1>
-    <p>Official Notification from Administration</p>
-  </div>
-  <div class="bd">
-    <p class="greet">Dear {{ $staffName }},</p>
-    <p class="txt">{{ $noticeMessage }}</p>
+<body style="margin:0;padding:0;background-color:#f1f5f9;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
 
-    @if(!empty($details))
-    <div class="card">
-      @foreach($details as $k => $v)
-      <div class="row">
-        <span class="lbl">{{ ucfirst(str_replace('_', ' ', $k)) }}</span>
-        <span class="val">{{ $v }}</span>
-      </div>
-      @endforeach
-    </div>
-    @endif
+@php
+    $headerColors = [
+        'blocked'   => ['#dc2626', '#FCA5A5'],
+        'unblocked' => ['#059669', '#A7F3D0'],
+        'deleted'   => ['#4b5563', '#D1D5DB'],
+        'updated'   => ['#2563eb', '#BFDBFE'],
+    ];
+    $key = in_array($actionType, ['blocked', 'unblocked', 'deleted']) ? $actionType : 'updated';
+    $headerBg = $headerColors[$key][0];
+    $headerSoft = $headerColors[$key][1];
+@endphp
 
-    <p class="txt" style="margin-top:20px;font-size:12.5px;color:#64748b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;">
+<tr>
+<td align="center" style="padding:24px 12px;">
+
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#ffffff;">
+
+  {{-- ===== HEADER (color depends on action type) ===== --}}
+  <tr>
+    <td bgcolor="{{ $headerBg }}" style="background-color:{{ $headerBg }};padding:28px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="52" style="vertical-align:middle;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td bgcolor="#ffffff" width="44" height="44" align="center" valign="middle" style="background-color:#ffffff;width:44px;height:44px;border-radius:10px;color:{{ $headerBg }};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:20px;font-weight:700;">LC</td>
+              </tr>
+            </table>
+          </td>
+          <td style="vertical-align:middle;padding-left:14px;">
+            <span style="color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:20px;font-weight:700;">Learning Curve</span><br>
+            <span style="color:{{ $headerSoft }};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;">Staff Account Notice</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  {{-- ===== BODY ===== --}}
+  <tr>
+    <td style="padding:36px 40px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <span style="display:inline-block;background-color:#f8fafc;border:1px solid #cbd5e1;color:#475569;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border-radius:4px;">[INFO] Account {{ ucfirst($actionType) }}</span>
+      <h1 style="margin:16px 0 8px;font-size:22px;line-height:1.3;color:#0f172a;">{{ $noticeTitle }}</h1>
+      <p style="margin:0 0 8px;font-size:14px;color:#475569;">Dear {{ $staffName }},</p>
+      <p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#475569;">{{ $noticeMessage }}</p>
+    </td>
+  </tr>
+
+  @if(!empty($details))
+  {{-- ===== DETAILS TABLE ===== --}}
+  <tr>
+    <td style="padding:8px 40px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+        @foreach($details as $k => $v)
+        <tr>
+          <td style="padding:9px 20px;font-size:13px;color:#64748b;{{ !$loop->last ? 'border-bottom:1px dashed #e2e8f0;' : '' }}">{{ ucfirst(str_replace('_', ' ', $k)) }}</td>
+          <td align="right" style="padding:9px 20px;font-size:13px;font-weight:700;color:#0f172a;{{ !$loop->last ? 'border-bottom:1px dashed #e2e8f0;' : '' }}">{{ $v }}</td>
+        </tr>
+        @endforeach
+      </table>
+    </td>
+  </tr>
+  @endif
+
+  <tr>
+    <td style="padding:24px 40px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:13px;line-height:1.7;color:#64748b;">
       If you have any questions or need further clarification, please reach out to the Main Admin.
-    </p>
-  </div>
-  <div class="bar-bot"></div>
-  <div class="ft">
-    <div class="ft-brand">Learning <span>Curve</span></div>
-    <div class="ft-sub">© {{ date('Y') }} Learning Curve. All rights reserved.</div>
-  </div>
-</div></div>
+    </td>
+  </tr>
+
+  {{-- ===== CTA ===== --}}
+  <tr>
+    <td align="center" style="padding:16px 40px 8px;">
+      <a href="{{ config('app.url') }}/admin/login" style="display:inline-block;background-color:{{ $headerBg }};color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:6px;">Login to Staff Portal</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" style="padding:10px 40px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.7;color:#64748b;">
+      If the button above does not work, paste this link into your browser:<br>
+      <a href="{{ config('app.url') }}/admin/login" style="color:#059669;text-decoration:none;word-break:break-all;">{{ config('app.url') }}/admin/login</a>
+    </td>
+  </tr>
+
+  {{-- ===== FOOTER ===== --}}
+  <tr>
+    <td bgcolor="#0f172a" style="background-color:#0f172a;padding:28px 40px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">
+      <span style="color:#ffffff;font-size:15px;font-weight:700;">Learning Curve</span>
+      <span style="color:#334155;"> &nbsp;|&nbsp; </span>
+      <span style="color:#94a3b8;font-size:13px;">LJ University</span>
+      <span style="color:#334155;"> &nbsp;|&nbsp; </span>
+      <span style="color:#94a3b8;font-size:13px;">&copy; 2025</span>
+      <div style="margin-top:14px;">
+        <a href="{{ config('app.url') }}" style="color:#34d399;font-size:12px;text-decoration:none;">Home</a>
+        <span style="color:#334155;"> &nbsp;&middot;&nbsp; </span>
+        <a href="{{ config('app.url') }}/dashboard" style="color:#34d399;font-size:12px;text-decoration:none;">Dashboard</a>
+        <span style="color:#334155;"> &nbsp;&middot;&nbsp; </span>
+        <a href="{{ config('app.url') }}/courses" style="color:#34d399;font-size:12px;text-decoration:none;">Courses</a>
+      </div>
+    </td>
+  </tr>
+
+</table>
+
+</td>
+</tr>
+</table>
 </body>
 </html>
