@@ -41,12 +41,34 @@ class ProfileController extends Controller
                 $user->email,
                 $user->name,
                 $user->id,
-                fn() => Mail::to($user->email)->send(new PasswordChangedMail(
+                fn() => new PasswordChangedMail(
                     $user->name,
                     now()->format('d M Y, h:i A')
-                )),
+                ),
                 'profile_update'
             );
+
+            // Auto-notify: Password changed
+            try {
+                \App\Models\UserNotification::send(
+                    $user->id,
+                    '🔐 Password Changed Successfully',
+                    'Your account password was just updated. If this was not you, contact support immediately.',
+                    'warning',
+                    route('profile')
+                );
+            } catch (\Throwable $e) {}
+        } else {
+            // Auto-notify: Profile updated
+            try {
+                \App\Models\UserNotification::send(
+                    $user->id,
+                    '✏️ Profile Updated',
+                    'Your profile information has been updated successfully.',
+                    'success',
+                    route('profile')
+                );
+            } catch (\Throwable $e) {}
         }
 
         return back()->with('success', 'Profile and account settings updated successfully!');
