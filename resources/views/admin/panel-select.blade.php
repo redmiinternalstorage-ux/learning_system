@@ -250,7 +250,7 @@
 
                 {{-- ─ STAFF PORTAL ─ --}}
                 @if(Auth::user()->isAdmin() || Auth::user()->isStaff())
-                <div onclick="selectDepartment('staff', 'Staff Department', 'Clock-in/out, work logs, salary overview, support tickets & live chat.', {{ Auth::user()->isStaff() || Auth::user()->isAdmin() ? 'true' : 'false' }})"
+                <div onclick="selectDepartment('staff', 'Staff Department', 'Enter your password to access the Staff Department.', false)"
                      class="role-card card-staff au3">
                     <div class="flex items-center gap-4">
                         <div class="card-icon shadow-md shadow-teal-500/20"
@@ -345,42 +345,58 @@
 
     <!-- ═══════════════════ DEPARTMENT AUTH MODAL ═══════════════════ -->
     <div id="dept-auth-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-emerald-100 relative anim-up">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative" id="dept-modal-card">
             <button onclick="closeDeptModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full flex items-center justify-center bg-slate-100">
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
 
             <div class="flex items-center gap-3 mb-4">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white text-xl">
-                    <i class="fa-solid fa-shield-halved"></i>
+                <div id="modal-icon-wrap" class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg text-white text-xl" style="background: linear-gradient(135deg,#059669,#0d9488)">
+                    <i id="modal-dept-icon" class="fa-solid fa-shield-halved"></i>
                 </div>
                 <div>
                     <h3 id="modal-dept-title" class="font-extrabold text-slate-900 text-lg font-outfit">Department Verification</h3>
-                    <p class="text-emerald-700 text-[10px] font-black uppercase tracking-widest">Security Gate</p>
+                    <p id="modal-dept-sub" class="text-emerald-700 text-[10px] font-black uppercase tracking-widest">Security Gate — Password Required</p>
                 </div>
             </div>
 
-            <p id="modal-dept-desc" class="text-slate-500 text-xs mb-5">Please enter your account password to verify and grant access to this department.</p>
+            {{-- Error from server --}}
+            @if(session('error'))
+            <div class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation flex-shrink-0"></i> {{ session('error') }}
+            </div>
+            @endif
 
-            <form method="POST" action="{{ route('admin.verify-department') }}" class="space-y-4">
+            <div class="mb-4 p-3 rounded-xl border text-xs font-medium flex items-start gap-2" id="modal-info-box" style="background:#f0fdf4;border-color:#d1fae5;color:#065f46">
+                <i class="fa-solid fa-lock flex-shrink-0 mt-0.5"></i>
+                <p id="modal-dept-desc">Enter your account password to verify access to this department. This keeps your portal secure.</p>
+            </div>
+
+            <form method="POST" action="{{ route('admin.verify-department') }}" class="space-y-4" id="dept-verify-form">
                 @csrf
                 <input type="hidden" name="department" id="modal-dept-input" value="">
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Enter Password for Department Access</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Account Password</label>
                     <div class="relative">
                         <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input type="password" name="password" required placeholder="••••••••"
-                               class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-medium">
+                        <input type="password" name="password" id="dept-password-input" required placeholder="Enter your password"
+                               class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 font-medium bg-slate-50">
+                        <button type="button" onclick="toggleDeptPwd()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <i id="dept-eye-icon" class="fa-regular fa-eye text-sm"></i>
+                        </button>
                     </div>
                 </div>
 
-                <div class="pt-2 flex items-center justify-end gap-3">
-                    <button type="button" onclick="closeDeptModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+                <div class="pt-1 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeDeptModal()"
+                            class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
                         Cancel
                     </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md shadow-emerald-500/20">
-                        <i class="fa-solid fa-lock-open mr-1.5"></i> Verify & Enter Department
+                    <button type="submit" id="modal-submit-btn"
+                            class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md transition flex items-center gap-1.5"
+                            style="background: linear-gradient(135deg,#059669,#0d9488)">
+                        <i class="fa-solid fa-lock-open"></i> Verify &amp; Enter
                     </button>
                 </div>
             </form>
@@ -388,23 +404,70 @@
     </div>
 
     <script>
+        // Department configs
+        var deptConfig = {
+            admin:   { icon:'fa-crown',          bg:'linear-gradient(135deg,#059669,#0d9488)', sub:'text-emerald-700', infoBg:'#f0fdf4', infoBorder:'#d1fae5', infoText:'#065f46', btnBg:'linear-gradient(135deg,#059669,#0d9488)' },
+            staff:   { icon:'fa-users-gear',     bg:'linear-gradient(135deg,#0d9488,#0f766e)', sub:'text-teal-700',   infoBg:'#f0fdfa', infoBorder:'#99f6e4', infoText:'#115e59', btnBg:'linear-gradient(135deg,#0d9488,#0f766e)' },
+            finance: { icon:'fa-building-columns',bg:'linear-gradient(135deg,#d97706,#b45309)', sub:'text-amber-700', infoBg:'#fffbeb', infoBorder:'#fde68a', infoText:'#92400e', btnBg:'linear-gradient(135deg,#d97706,#b45309)' }
+        };
+
         function selectDepartment(deptKey, title, desc, isPrimary) {
-            if (isPrimary) {
-                document.getElementById('direct-dept-input').value = deptKey;
-                document.getElementById('direct-dept-form').submit();
-            } else {
-                openDeptModal(deptKey, title, desc);
-            }
+            // isPrimary is now NEVER true for staff/finance — always show modal
+            openDeptModal(deptKey, title, desc);
         }
+
         function openDeptModal(deptKey, title, desc) {
-            document.getElementById('modal-dept-input').value = deptKey;
+            var cfg = deptConfig[deptKey] || deptConfig.admin;
+
+            document.getElementById('modal-dept-input').value  = deptKey;
             document.getElementById('modal-dept-title').textContent = title;
-            document.getElementById('modal-dept-desc').textContent = desc;
+            document.getElementById('modal-dept-desc').textContent  = desc;
+
+            // Apply dept-specific colors
+            document.getElementById('modal-icon-wrap').style.background = cfg.bg;
+            document.getElementById('modal-dept-icon').className = 'fa-solid ' + cfg.icon;
+            document.getElementById('modal-dept-sub').className  = 'text-[10px] font-black uppercase tracking-widest ' + cfg.sub;
+
+            var infoBox = document.getElementById('modal-info-box');
+            infoBox.style.background    = cfg.infoBg;
+            infoBox.style.borderColor   = cfg.infoBorder;
+            infoBox.style.color         = cfg.infoText;
+
+            document.getElementById('modal-submit-btn').style.background = cfg.btnBg;
+
+            // Clear password field
+            var pwdField = document.getElementById('dept-password-input');
+            if (pwdField) pwdField.value = '';
+
             document.getElementById('dept-auth-backdrop').classList.remove('hidden');
+            setTimeout(function(){ if(pwdField) pwdField.focus(); }, 150);
         }
+
         function closeDeptModal() {
             document.getElementById('dept-auth-backdrop').classList.add('hidden');
         }
+
+        function toggleDeptPwd() {
+            var inp  = document.getElementById('dept-password-input');
+            var icon = document.getElementById('dept-eye-icon');
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash text-sm';
+            } else {
+                inp.type = 'password';
+                icon.className = 'fa-regular fa-eye text-sm';
+            }
+        }
+
+        // If server returned an error, re-open the modal for the same dept
+        @if(session('error') && request()->has('department'))
+        openDeptModal('{{ request('department') }}', '{{ ucfirst(request('department')) }} Department', 'Incorrect password. Please try again.');
+        @endif
+
+        // Close modal on backdrop click
+        document.getElementById('dept-auth-backdrop').addEventListener('click', function(e) {
+            if (e.target === this) closeDeptModal();
+        });
     </script>
 @include('partials.global-loader')
 </body>
