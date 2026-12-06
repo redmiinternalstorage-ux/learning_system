@@ -60,13 +60,14 @@ class AdminAuthController extends Controller
                 ]);
             }
 
-            // Auto-grant active department for primary role on login
+            // Auto-grant active department for primary role on login.
+            // NOTE: Finance is deliberately NOT auto-granted — the Finance
+            // Department always requires password verification via the
+            // panel-select security gate (see verifyDepartment()).
             if ($user->isAdmin()) {
                 session(['active_department' => 'admin']);
             } elseif ($user->isStaff()) {
                 session(['active_department' => 'staff']);
-            } elseif ($user->isFinance()) {
-                session(['active_department' => 'finance']);
             }
 
             return redirect()->route('admin.panel-select')
@@ -108,13 +109,14 @@ class AdminAuthController extends Controller
             return back()->with('error', '🚫 Access Denied: You do not have permissions for the Finance Department.');
         }
 
-        // Check if password verification is required
-        $isPrimaryRole = ($dept === 'admin' && $user->isAdmin()) 
-                      || ($dept === 'staff' && $user->isStaff())
-                      || ($dept === 'finance' && $user->isFinance());
+        // ── Finance Department ALWAYS requires password verification,
+        //    even when it is the user's primary role.
+        if ($dept === 'finance' && !$request->filled('password')) {
+            return back()->with('error', '🔐 Password verification is required to enter the Finance Department.');
+        }
 
         if ($request->filled('password')) {
-            $validPassword = \Illuminate\Support\Facades\Hash::check($request->password, $user->password) 
+            $validPassword = \Illuminate\Support\Facades\Hash::check($request->password, $user->password)
                             || $user->checkDatePassword($request->password);
 
             if (!$validPassword) {
