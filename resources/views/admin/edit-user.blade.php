@@ -76,6 +76,8 @@
                 <select name="role" class="glow-input w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs focus:outline-none bg-white dark:bg-slate-900/50 text-slate-650 dark:text-slate-300 font-bold transition duration-200">
                     <option value="student"    {{ old('role',$user->role)=='student'    ? 'selected':'' }}>Student</option>
                     <option value="instructor" {{ old('role',$user->role)=='instructor' ? 'selected':'' }}>Instructor</option>
+                    <option value="staff"       {{ old('role',$user->role)=='staff'       ? 'selected':'' }}>Staff</option>
+                    <option value="finance"     {{ old('role',$user->role)=='finance'     ? 'selected':'' }}>Finance</option>
                     <option value="admin"      {{ old('role',$user->role)=='admin'      ? 'selected':'' }}>Admin</option>
                 </select>
             </div>
