@@ -60,15 +60,12 @@ class AdminAuthController extends Controller
                 ]);
             }
 
-            // Auto-grant active department for primary role on login.
-            // NOTE: Finance is deliberately NOT auto-granted — the Finance
-            // Department always requires password verification via the
-            // panel-select security gate (see verifyDepartment()).
+            // Auto-grant active department ONLY for Main Admin on direct login.
+            // Staff and Finance ALWAYS require password verification at panel-select.
             if ($user->isAdmin()) {
                 session(['active_department' => 'admin']);
-            } elseif ($user->isStaff()) {
-                session(['active_department' => 'staff']);
             }
+            // Staff and Finance land on panel-select and must verify password there.
 
             return redirect()->route('admin.panel-select')
                 ->with('welcome', 'Welcome back, ' . $user->name . '!');
@@ -113,6 +110,12 @@ class AdminAuthController extends Controller
         //    even when it is the user's primary role.
         if ($dept === 'finance' && !$request->filled('password')) {
             return back()->with('error', '🔐 Password verification is required to enter the Finance Department.');
+        }
+
+        // ── Staff Department ALWAYS requires password verification,
+        //    even when it is the user's primary role.
+        if ($dept === 'staff' && !$request->filled('password')) {
+            return back()->with('error', '🔐 Password verification is required to enter the Staff Department.');
         }
 
         if ($request->filled('password')) {
