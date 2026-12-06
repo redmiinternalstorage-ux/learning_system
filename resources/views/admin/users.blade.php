@@ -49,6 +49,7 @@
                 <option value="student"    {{ request('role')==='student'    ? 'selected' : '' }}>Student</option>
                 <option value="instructor" {{ request('role')==='instructor' ? 'selected' : '' }}>Instructor</option>
                 <option value="staff"      {{ request('role')==='staff'      ? 'selected' : '' }}>Staff</option>
+                <option value="finance"    {{ request('role')==='finance'    ? 'selected' : '' }}>Finance</option>
                 <option value="admin"      {{ request('role')==='admin'      ? 'selected' : '' }}>Admin</option>
             </select>
             <select name="status" class="inp sm:w-40 font-bold text-xs h-10">
@@ -159,6 +160,8 @@
                                     <span class="badge badge-emerald">Instructor</span>
                                 @elseif($u->role === 'staff')
                                     <span class="badge badge-blue">Staff</span>
+                                @elseif($u->role === 'finance')
+                                    <span class="badge badge-amber">Finance</span>
                                 @else
                                     <span class="badge badge-green">Student</span>
                                 @endif
