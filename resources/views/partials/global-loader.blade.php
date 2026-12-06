@@ -1,8 +1,7 @@
 {{--
     Learning Curve — Global Loading Overlay
-    Logo-based animated loader with LC branding
+    Real web logo (favicon.svg) based animated loader
     Include once in every layout just before </body>
-    Usage: @include('partials.global-loader')
 --}}
 
 {{-- Top slim progress bar --}}
@@ -13,7 +12,7 @@
 
     <div class="loader-card">
 
-        {{-- Learning Curve Logo with Orbit Animation --}}
+        {{-- Learning Curve Real Logo with Orbit Animation --}}
         <div class="lc-logo-wrap">
             {{-- Sparkle dots in orbit --}}
             <span class="lc-sparkle"></span>
@@ -24,25 +23,34 @@
             <div class="lc-orbit-ring"></div>
             <div class="lc-orbit-ring-2"></div>
 
-            {{-- Logo Box (Green with Graduation Cap SVG) --}}
+            {{-- REAL Logo Box — exact favicon.svg replica --}}
             <div class="lc-logo-box">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
-                    {{-- Graduation cap --}}
-                    <path d="M60,28 L98,46 L60,64 L22,46 Z" fill="#ffffff"/>
-                    <path d="M38,54 L38,69 C38,76 48,81 60,81 C72,81 82,76 82,69 L82,54 L60,65 Z" fill="#ffffff" opacity="0.9"/>
-                    {{-- Tassel --}}
-                    <path d="M60,46 L88,60 L88,74" stroke="#f0fdf4" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-                    <circle cx="88" cy="76" r="3" fill="#ffffff"/>
-                    {{-- Learning curve swoosh --}}
-                    <path d="M20,96 C45,106 75,106 100,96 C85,91 60,93 40,89 Z" fill="#ffffff" opacity="0.6"/>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="44" height="44">
+                    <defs>
+                        <linearGradient id="lc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#4f46e5"/>
+                            <stop offset="100%" stop-color="#7c3aed"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Background rounded square -->
+                    <rect x="0" y="0" width="120" height="120" rx="32" fill="url(#lc-grad)"/>
+                    <!-- Mortarboard diamond -->
+                    <path d="M60,35 L95,50 L60,65 L25,50 Z" fill="#ffffff"/>
+                    <!-- Cap base/neck -->
+                    <path d="M42,57.8 L42,70 C42,76 48,80 60,80 C72,80 78,76 78,70 L78,57.8 L60,65.5 Z" fill="#ffffff" opacity="0.9"/>
+                    <!-- Learning curve swoosh -->
+                    <path d="M20,95 C45,105 75,105 100,95 C85,90 60,92 40,88 Z" fill="#ffffff" opacity="0.7"/>
+                    <!-- Tassel string + ball -->
+                    <path d="M60,50 L85,62 L85,75" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                    <circle cx="85" cy="77" r="3.5" fill="#ffffff"/>
                 </svg>
             </div>
         </div>
 
-        {{-- Brand Name --}}
+        {{-- Brand Name with real LC colors --}}
         <div class="lc-brand-row">
             <div class="lc-brand-name">
-                Learning&nbsp;<span class="lc-name-green">Curve</span>
+                Learning&nbsp;<span class="lc-name-purple">Curve</span>
                 {{-- Blue tick --}}
                 <svg class="lc-tick" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="8" cy="8" r="8" fill="#1D9BF0"/>
