@@ -176,7 +176,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
 
   <!-- Footer logout -->
   <div class="px-3 py-3 border-t border-green-100 flex-shrink-0">
-    <form method="POST" action="{{ route('admin.logout') }}">
+    <form method="POST" action="{{ route('finance.logout') }}">
       @csrf
       <button class="nav-link w-full text-rose-600 hover:bg-rose-50 hover:text-rose-700">
         <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> Logout
