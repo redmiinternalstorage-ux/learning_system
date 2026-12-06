@@ -117,6 +117,17 @@ class StudentTaskController extends Controller
         // Update real-time user progress
         $user->updateCourseProgress($task->course);
 
+        // Auto-notify: Assignment submitted
+        try {
+            \App\Models\UserNotification::send(
+                $user->id,
+                '📝 Assignment Submitted: ' . $task->title,
+                'Your assignment for "' . $task->title . '" has been submitted. Wait for grading!',
+                'info',
+                route('tasks.show', $task)
+            );
+        } catch (\Throwable $e) {}
+
         return redirect()->route('tasks.show', $task)
             ->with('success', 'Your assignment has been submitted successfully! 🎉');
     }
