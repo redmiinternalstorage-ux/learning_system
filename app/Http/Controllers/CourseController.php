@@ -77,6 +77,16 @@ class CourseController extends Controller
         $user = Auth::user();
         if (!$user->courses()->where('course_id', $course->id)->exists()) {
             $user->courses()->attach($course->id);
+            // Auto-notify user on enrollment
+            try {
+                \App\Models\UserNotification::send(
+                    $user->id,
+                    '🎓 Enrolled: ' . $course->title,
+                    'You are now enrolled in "' . $course->title . '". Start learning today!',
+                    'success',
+                    route('courses.mine')
+                );
+            } catch (\Throwable $e) {}
             return back()->with('success', 'Enrolled in "' . $course->title . '" successfully!');
         }
         return back()->with('info', 'You are already enrolled in this course.');
@@ -85,6 +95,16 @@ class CourseController extends Controller
     public function unenroll(Course $course)
     {
         Auth::user()->courses()->detach($course->id);
+        // Auto-notify user on unenrollment
+        try {
+            \App\Models\UserNotification::send(
+                Auth::id(),
+                '📤 Unenrolled: ' . $course->title,
+                'You have unenrolled from "' . $course->title . '".',
+                'info',
+                route('courses.public')
+            );
+        } catch (\Throwable $e) {}
         return back()->with('success', 'Unenrolled from "' . $course->title . '".');
     }
 
