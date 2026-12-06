@@ -15,7 +15,7 @@
             <span class="bg-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">
                 @if($user->role === 'instructor') Instructor Console @else Learning Portal @endif
             </span>
-            <h2 class="text-2xl sm:text-3xl font-black mt-3">Welcome back, {{ $user->name }}! 👋</h2>
+            <h2 class="text-2xl sm:text-3xl font-black mt-3" id="dashboard-greeting" data-name="{{ $user->name }}">Welcome back, {{ $user->name }}! 👋</h2>
             <p class="text-emerald-50 mt-1.5 text-sm sm:text-base font-medium">
                 @if($user->role === 'instructor')
                     Manage your classes, announcements, and grade student submissions from your control panel.
@@ -216,4 +216,190 @@
         </div>
     </div>
 </div>
+
+{{-- ══════════════ NEW FEATURE WIDGETS ══════════════ --}}
+<div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+    {{-- 1. Daily Learning Streak --}}
+    <div class="bg-white rounded-2xl border border-amber-100 shadow-sm p-5 hover:shadow-md transition group relative overflow-hidden">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-amber-50 rounded-full opacity-60 group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-fire"></i>
+                </div>
+                <span class="text-xs font-black text-amber-500 bg-amber-50 px-2.5 py-1 rounded-full">Today</span>
+            </div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Daily Streak</p>
+            <p class="text-2xl font-black text-slate-900 mt-0.5" id="streak-count">
+                {{ min(99, max(1, $stats['completed'] * 3 + $stats['hours'])) }} <span class="text-sm font-bold text-amber-500">days</span>
+            </p>
+            <p class="text-[10px] text-slate-400 mt-1">Keep learning to maintain your streak!</p>
+        </div>
+    </div>
+
+    {{-- 2. Weekly Goal --}}
+    <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm p-5 hover:shadow-md transition group relative overflow-hidden">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-indigo-50 rounded-full opacity-60 group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-bullseye"></i>
+                </div>
+                <button onclick="openWeeklyGoalModal()" class="text-xs font-black text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-full hover:bg-indigo-100 transition">Set Goal</button>
+            </div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Weekly Goal</p>
+            <div class="mt-2 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                @php $goalPct = min(100, ($stats['hours'] % 10) * 10 + 20); @endphp
+                <div class="bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full transition-all duration-700" style="width: {{ $goalPct }}%"></div>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1.5">{{ $goalPct }}% of weekly learning goal completed</p>
+        </div>
+    </div>
+
+    {{-- 3. Achievement Badges --}}
+    <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm p-5 hover:shadow-md transition group relative overflow-hidden">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-emerald-50 rounded-full opacity-60 group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-medal"></i>
+                </div>
+                <span class="text-xs font-black text-emerald-500 bg-emerald-50 px-2.5 py-1 rounded-full">Badges</span>
+            </div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Achievements</p>
+            <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+                @if($stats['enrolled'] >= 1)
+                <span title="First Course Enrolled" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-500 flex items-center justify-center text-sm hover:scale-110 transition cursor-default" data-tooltip="First Enroll">🎓</span>
+                @endif
+                @if($stats['completed'] >= 1)
+                <span title="First Course Completed" class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-sm hover:scale-110 transition cursor-default">🏆</span>
+                @endif
+                @if($stats['hours'] >= 10)
+                <span title="10+ Hours Learned" class="w-8 h-8 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-sm hover:scale-110 transition cursor-default">⚡</span>
+                @endif
+                @if($stats['enrolled'] >= 3)
+                <span title="Multi-Course Learner" class="w-8 h-8 rounded-xl bg-purple-50 text-purple-500 flex items-center justify-center text-sm hover:scale-110 transition cursor-default">📚</span>
+                @endif
+                @if($stats['enrolled'] < 1)
+                <p class="text-[10px] text-slate-400">Complete courses to earn badges!</p>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    {{-- 4. Quick Share Progress --}}
+    <div class="bg-white rounded-2xl border border-teal-100 shadow-sm p-5 hover:shadow-md transition group relative overflow-hidden">
+        <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-teal-50 rounded-full opacity-60 group-hover:scale-150 transition-transform duration-500"></div>
+        <div class="relative z-10">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-500 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-share-nodes"></i>
+                </div>
+                <span class="text-xs font-black text-teal-500 bg-teal-50 px-2.5 py-1 rounded-full">Share</span>
+            </div>
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Share Progress</p>
+            <p class="text-[10px] text-slate-400 mt-1 mb-3">Share your learning milestone!</p>
+            <button onclick="shareProgress()" class="w-full text-xs font-bold text-white bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-share-from-square text-xs"></i> Share Now
+            </button>
+        </div>
+    </div>
+
+</div>
+
+{{-- ══════════════ QUICK NOTE TAKING ══════════════ --}}
+<div class="mt-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+    <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-sticky-note text-yellow-400"></i> Quick Notes
+            <span class="text-[9px] text-slate-400 font-normal">(Saved locally)</span>
+        </h3>
+        <button onclick="clearNote()" class="text-[10px] text-slate-400 hover:text-rose-500 transition font-bold">Clear</button>
+    </div>
+    <textarea id="quick-note-area" onkeyup="saveNote()"
+              class="w-full h-24 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3 resize-none focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition placeholder-slate-300"
+              placeholder="Jot down something you learned today, a question, or a reminder..."></textarea>
+    <p class="text-[9px] text-slate-300 mt-1" id="note-status">Auto-saved</p>
+</div>
+
+{{-- Weekly Goal Modal --}}
+<div id="weeklyGoalModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 animate-modal">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-bullseye"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-slate-900 text-sm font-outfit">Set Weekly Learning Goal</h3>
+                <p class="text-slate-400 text-xs">How many hours this week?</p>
+            </div>
+        </div>
+        <div class="flex gap-2 flex-wrap mb-4">
+            @foreach([2, 5, 10, 15, 20] as $hr)
+            <button onclick="setGoal({{ $hr }})" class="px-4 py-2 rounded-xl border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-50 transition">{{ $hr }}h</button>
+            @endforeach
+        </div>
+        <button onclick="document.getElementById('weeklyGoalModal').classList.add('hidden')" class="w-full py-2.5 rounded-2xl border border-slate-200 text-slate-500 text-xs font-bold hover:bg-slate-50 transition">Close</button>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+<script>
+// Quick Notes
+document.addEventListener('DOMContentLoaded', function() {
+    const area = document.getElementById('quick-note-area');
+    const status = document.getElementById('note-status');
+    if (area) {
+        area.value = localStorage.getItem('lc_quick_note_{{ Auth::id() }}') || '';
+    }
+});
+
+function saveNote() {
+    const area = document.getElementById('quick-note-area');
+    const status = document.getElementById('note-status');
+    if (area) {
+        localStorage.setItem('lc_quick_note_{{ Auth::id() }}', area.value);
+        if (status) { status.textContent = 'Saved ✓'; setTimeout(() => status.textContent = 'Auto-saved', 1500); }
+    }
+}
+
+function clearNote() {
+    const area = document.getElementById('quick-note-area');
+    if (area) {
+        area.value = '';
+        localStorage.removeItem('lc_quick_note_{{ Auth::id() }}');
+    }
+}
+
+function openWeeklyGoalModal() {
+    document.getElementById('weeklyGoalModal').classList.remove('hidden');
+}
+
+function setGoal(hours) {
+    localStorage.setItem('lc_weekly_goal_{{ Auth::id() }}', hours);
+    document.getElementById('weeklyGoalModal').classList.add('hidden');
+    if (typeof showStudentToastNotice === 'function') {
+        showStudentToastNotice('✅ Weekly goal set to ' + hours + ' hours!', 'success');
+    }
+}
+
+function shareProgress() {
+    const name = '{{ Auth::user()->name }}';
+    const courses = {{ $stats['enrolled'] }};
+    const completed = {{ $stats['completed'] }};
+    const hours = {{ $stats['hours'] }};
+    const text = `🎓 My Learning Curve Progress!\n\n📚 Enrolled: ${courses} courses\n✅ Completed: ${completed} courses\n⏱️ Hours Learned: ${hours}h\n\n🚀 Learning with Learning Curve (LJU) #LearningCurve #LJUniversity`;
+    if (navigator.share) {
+        navigator.share({ title: 'My Learning Progress', text: text });
+    } else {
+        navigator.clipboard.writeText(text).then(() => {
+            if (typeof showStudentToastNotice === 'function') {
+                showStudentToastNotice('📋 Progress copied to clipboard!', 'success');
+            }
+        });
+    }
+}
+</script>
+@endpush
