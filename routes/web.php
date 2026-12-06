@@ -265,6 +265,16 @@ Route::post('/admin/logout', [\App\Http\Controllers\AdminAuthController::class, 
     ->middleware('auth')
     ->name('admin.logout');
 
+// ── Staff Dedicated Login ─────────────────────────────────────────────────────
+Route::get('/staff/login',  [\App\Http\Controllers\StaffAuthController::class, 'showLogin'])->name('staff.login');
+Route::post('/staff/login', [\App\Http\Controllers\StaffAuthController::class, 'login'])->name('staff.login.post');
+Route::post('/staff/logout',[\App\Http\Controllers\StaffAuthController::class, 'logout'])->name('staff.logout');
+
+// ── Finance Dedicated Login ───────────────────────────────────────────────────
+Route::get('/finance/login',  [\App\Http\Controllers\FinanceAuthController::class, 'showLogin'])->name('finance.login');
+Route::post('/finance/login', [\App\Http\Controllers\FinanceAuthController::class, 'login'])->name('finance.login.post');
+Route::post('/finance/logout',[\App\Http\Controllers\FinanceAuthController::class, 'logout'])->name('finance.logout');
+
 // Guest only
 Route::middleware('guest')->group(function () {
     Route::get('/login',     [AuthController::class, 'showLogin'])->name('login');
