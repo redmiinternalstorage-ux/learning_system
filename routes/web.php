@@ -536,7 +536,11 @@ Route::middleware(['auth', 'finance'])->prefix('finance')->name('finance.')->gro
     Route::post('/export-sheet',                        [\App\Http\Controllers\FinanceController::class, 'exportSheet'])->name('export-sheet');
     // New routes
     Route::post('/expense',                             [\App\Http\Controllers\FinanceController::class, 'recordExpense'])->name('expense');
-    Route::post('/schedule-payment',                    [\App\Http\Controllers\FinanceController::class, 'autoSchedulePayment'])->name('schedule-payment');
+    Route::post('/schedule-payment',                    [\App\Http\Controllers\FinanceController::class, 'schedulePayment'])->name('schedule-payment');
+    Route::post('/scheduled-payments/run',               [\App\Http\Controllers\FinanceController::class, 'runScheduledPayments'])->name('scheduled-payments.run');
+    Route::post('/scheduled-payments/{payment}/toggle',  [\App\Http\Controllers\FinanceController::class, 'toggleScheduledPayment'])->name('scheduled-payments.toggle');
+    Route::delete('/scheduled-payments/{payment}',        [\App\Http\Controllers\FinanceController::class, 'deleteScheduledPayment'])->name('scheduled-payments.delete');
+    Route::post('/transactions/{transaction}/email-receipt', [\App\Http\Controllers\FinanceController::class, 'emailReceipt'])->name('transactions.email-receipt');
     Route::get('/report',                               [\App\Http\Controllers\FinanceController::class, 'report'])->name('report');
     Route::get('/budgets',                              [\App\Http\Controllers\FinanceController::class, 'budgets'])->name('budgets');
 });
