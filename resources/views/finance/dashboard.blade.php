@@ -138,6 +138,10 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
     <button onclick="showSection('accounts')" class="nav-link" id="nav-accounts">
       <i class="fa-solid fa-building-columns w-4 text-center text-emerald-600"></i> Accounts
     </button>
+    <button onclick="showSection('scheduled')" class="nav-link" id="nav-scheduled">
+      <i class="fa-solid fa-calendar-clock w-4 text-center text-violet-500"></i> Scheduled Payments
+      @if($scheduledPayments->where('is_active',true)->count()>0)<span class="ml-auto text-[8px] font-black bg-violet-500 text-white px-1.5 py-0.5 rounded-full">{{ $scheduledPayments->where('is_active',true)->count() }}</span>@endif
+    </button>
 
     <p class="nav-section">Actions</p>
     <button onclick="fModal('transferModal')" class="nav-link">
@@ -210,6 +214,10 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
       </div>
     </div>
     <div class="flex items-center gap-2 flex-wrap">
+      <div class="hidden sm:flex flex-col items-center px-4 py-1 rounded-xl bg-green-50 border border-green-200 mr-1">
+        <p class="text-[8px] font-black text-emerald-600 uppercase tracking-widest"><i class="fa-solid fa-clock mr-0.5"></i> IST</p>
+        <p id="istClock" class="font-outfit font-black text-slate-900 text-base tabular-nums leading-tight">--:--:--</p>
+      </div>
       <button onclick="fModal('transferModal')" class="flex items-center gap-2 px-3.5 py-2 rounded-xl grad-sky text-white text-xs font-bold shadow-md shadow-sky-500/20 hover:opacity-90 transition">
         <i class="fa-solid fa-right-left"></i> Transfer
       </button>
@@ -272,25 +280,33 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
     </div>
 
     <!-- Stats Grid -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 au">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 au">
       @php
         $totalTxn = \App\Models\FinanceTransaction::count();
         $completedTxn = \App\Models\FinanceTransaction::where('status','completed')->count();
         $totalStaff = \App\Models\User::where('role','staff')->count();
         $paidThisMonth = \App\Models\SalaryPayment::where('payment_status','paid')->whereMonth('created_at',now()->month)->sum('amount');
+        $nextSchedLabel = $nextScheduledPayment
+          ? '₹'.number_format((float)$nextScheduledPayment->amount,0).' · Day '.$nextScheduledPayment->day_of_month
+          : 'None scheduled';
+        $nextSchedSub = $nextScheduledPayment
+          ? 'On '.\Carbon\Carbon::now('Asia/Kolkata')->copy()->setDay($nextScheduledPayment->day_of_month)->format('d M').' @ '.$nextScheduledPayment->payment_time.' IST'
+          : 'Add one below';
       @endphp
       @foreach([
-        ['fa-receipt','card-soft-sky','text-sky-700',$totalTxn,'Total Transactions'],
-        ['fa-circle-check','card-soft-green','text-emerald-700',$completedTxn,'Completed'],
-        ['fa-users-gear','card-soft-amber','text-amber-700',$totalStaff,'Staff Members'],
-        ['fa-money-bill-wave','card-soft-violet','text-violet-700','₹'.number_format($paidThisMonth,0),'Paid This Month'],
-      ] as [$icon,$cardCls,$textCls,$val,$lbl])
+        ['fa-receipt','card-soft-sky','text-sky-700',$totalTxn,'Total Transactions',''],
+        ['fa-circle-check','card-soft-green','text-emerald-700',$completedTxn,'Completed',''],
+        ['fa-users-gear','card-soft-amber','text-amber-700',$totalStaff,'Staff Members',''],
+        ['fa-money-bill-wave','card-soft-violet','text-violet-700','₹'.number_format($paidThisMonth,0),'Paid This Month',''],
+        ['fa-calendar-clock','card-soft-rose','text-rose-700',$nextSchedLabel,'Next Scheduled Payment',$nextSchedSub],
+      ] as [$icon,$cardCls,$textCls,$val,$lbl,$sub])
       <div class="card {{ $cardCls }} rounded-2xl p-4">
-        <div class="w-9 h-9 rounded-xl {{ str_replace('soft-','',$cardCls) === $cardCls ? '' : '' }} flex items-center justify-center mb-3 {{ $textCls }}" style="background:rgba(255,255,255,.7);">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-3 {{ $textCls }}" style="background:rgba(255,255,255,.7);">
           <i class="fa-solid {{ $icon }} text-sm"></i>
         </div>
         <p class="font-outfit font-black text-2xl {{ $textCls }}">{{ $val }}</p>
         <p class="text-slate-500 text-[10px] font-bold uppercase tracking-wider mt-0.5">{{ $lbl }}</p>
+        @if($sub)<p class="text-slate-400 text-[9px] mt-0.5">{{ $sub }}</p>@endif
       </div>
       @endforeach
     </div>
@@ -327,7 +343,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
       @else
       <div class="overflow-x-auto">
         <table class="fin-table">
-          <thead><tr><th>Code</th><th>Date</th><th>Type</th><th>Sender → Receiver</th><th>Amount</th><th>Status</th></tr></thead>
+          <thead><tr><th>Code</th><th>Date</th><th>Type</th><th>Sender → Receiver</th><th>Amount</th><th>Status</th><th class="text-center">Receipt</th></tr></thead>
           <tbody>
             @foreach($transactions->take(8) as $t)
             <tr>
@@ -343,6 +359,14 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
               <td>
                 @php $sb=['completed'=>'badge-green','approved'=>'badge-sky','pending'=>'badge-amber','failed'=>'badge-rose']; @endphp
                 <span class="badge {{ $sb[$t->status]??'badge-gray' }}">{{ ucfirst($t->status) }}</span>
+              </td>
+              <td class="text-center">
+                <form method="POST" action="{{ route('finance.transactions.email-receipt',$t) }}">
+                  @csrf
+                  <button type="submit" title="Send Receipt via Email" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-violet-50 border border-violet-200 text-violet-700 hover:bg-violet-100 transition">
+                    <i class="fa-solid fa-envelope"></i> Email
+                  </button>
+                </form>
               </td>
             </tr>
             @endforeach
@@ -432,7 +456,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
         </select>
         <select name="type" onchange="this.form.submit()" class="fin-inp px-3 py-1.5 w-36 text-xs">
           <option value="all">All Types</option>
-          @foreach(['salary'=>'Salary','transfer'=>'Transfer','client_payment'=>'Client Income','deposit'=>'Deposit','expense'=>'Expense'] as $k=>$v)
+          @foreach(['salary'=>'Salary','transfer'=>'Transfer','client_payment'=>'Client Income','deposit'=>'Deposit','expense'=>'Expense','scheduled_payment'=>'Scheduled Payment'] as $k=>$v)
           <option value="{{ $k }}" {{ request('type')===$k?'selected':'' }}>{{ $v }}</option>
           @endforeach
         </select>
@@ -456,7 +480,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
       @else
       <div class="overflow-x-auto">
         <table class="fin-table">
-          <thead><tr><th>Code</th><th>Date & Time</th><th>Type</th><th>Sender → Receiver</th><th>Amount</th><th>Notes</th><th>Status</th><th class="text-right">Update</th></tr></thead>
+          <thead><tr><th>Code</th><th>Date & Time</th><th>Type</th><th>Sender → Receiver</th><th>Amount</th><th>Notes</th><th>Status</th><th class="text-center">Receipt</th><th class="text-right">Update</th></tr></thead>
           <tbody>
             @foreach($transactions as $t)
             <tr>
@@ -474,6 +498,14 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
                 <button onclick="openMarkModal({{ $t->id }},'{{ route('finance.transactions.mark',$t) }}')" class="mt-0.5 text-[9px] text-amber-600 hover:text-amber-700 flex items-center gap-0.5"><i class="fa-solid fa-stamp"></i> Stamp</button>
               </td>
               <td><span class="badge {{ ['completed'=>'badge-green','approved'=>'badge-sky','pending'=>'badge-amber','failed'=>'badge-rose'][$t->status]??'badge-gray' }}">{{ ucfirst($t->status) }}</span></td>
+              <td class="text-center">
+                <form method="POST" action="{{ route('finance.transactions.email-receipt',$t) }}">
+                  @csrf
+                  <button type="submit" title="Send Receipt via Email" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-violet-50 border border-violet-200 text-violet-700 hover:bg-violet-100 transition">
+                    <i class="fa-solid fa-envelope"></i> Email
+                  </button>
+                </form>
+              </td>
               <td class="text-right">
                 <form method="POST" action="{{ route('finance.transactions.status',$t) }}" class="inline">
                   @csrf
@@ -522,6 +554,143 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
       </div>
       @endforeach
     </div>
+  </div>
+
+  <!-- ══════════ SECTION: SCHEDULED PAYMENTS (AUTOMATIC) ══════════ -->
+  <div id="section-scheduled" class="hidden space-y-4">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <h2 class="font-outfit font-black text-slate-900 text-xl flex items-center gap-3">
+        <span class="w-9 h-9 rounded-xl grad-violet flex items-center justify-center text-white shadow-md"><i class="fa-solid fa-calendar-clock text-sm"></i></span>
+        Automatic Scheduled Payments
+      </h2>
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="badge badge-violet"><i class="fa-solid fa-clock"></i> Runs automatically at date + IST time</span>
+        <form method="POST" action="{{ route('finance.scheduled-payments.run') }}">
+          @csrf
+          <button type="submit" class="px-4 py-2 rounded-xl grad-violet text-white text-xs font-bold shadow-md hover:opacity-90 transition">
+            <i class="fa-solid fa-bolt"></i> Check & Run Now
+          </button>
+        </form>
+      </div>
+    </div>
+
+    @if(!\App\Http\Controllers\FinanceController::scheduledPaymentsEnabled())
+    <div class="card rounded-2xl p-6 text-center">
+      <p class="text-slate-700 text-sm font-bold mb-2"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2"></i>The <code class="text-emerald-700">scheduled_payments</code> table does not exist yet.</p>
+      <p class="text-slate-500 text-xs">Run <code class="bg-green-50 border border-green-200 rounded px-1.5 py-0.5">php artisan migrate</code> once, then reload this page to enable automatic payments.</p>
+    </div>
+    @else
+    <div class="grid lg:grid-cols-5 gap-4">
+
+      <!-- Schedule Form -->
+      <div class="card rounded-2xl p-5 lg:col-span-2">
+        <h3 class="font-outfit font-black text-slate-900 text-sm flex items-center gap-2 mb-4 pb-3 border-b border-green-100">
+          <i class="fa-solid fa-plus-circle text-violet-500"></i> Schedule Automatic Payment
+        </h3>
+        <form method="POST" action="{{ route('finance.schedule-payment') }}" class="space-y-3">
+          @csrf
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Payment Name *</label>
+            <input type="text" name="name" required maxlength="150" placeholder="e.g. Office Rent" class="fin-inp">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Amount (INR) *</label>
+              <div class="relative"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-violet-600 font-bold">₹</span><input type="number" name="amount" step="0.01" min="1" required placeholder="15000" class="fin-inp pl-8"></div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Category</label>
+              <select name="category" class="fin-inp text-xs">
+                @foreach(\App\Models\ScheduledPayment::$categories as $k=>$v)
+                <option value="{{ $k }}">{{ $v }}</option>
+                @endforeach
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Day of Month (1-28) *</label>
+              <input type="number" name="day_of_month" min="1" max="28" required placeholder="5" class="fin-inp">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Time (IST) *</label>
+              <input type="time" name="payment_time" required value="10:00" class="fin-inp">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Recipient *</label>
+            <input type="text" name="recipient" required maxlength="150" placeholder="e.g. Landlord / Vendor / Staff" class="fin-inp">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Description</label>
+            <input type="text" name="description" maxlength="255" placeholder="e.g. Monthly office space rent" class="fin-inp">
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" name="recurring" value="1" checked class="w-4 h-4 accent-violet-600">
+            <span class="text-xs text-slate-600 font-semibold">Recurring (runs every month)</span>
+          </label>
+          <button type="submit" class="w-full py-3 rounded-2xl font-bold text-white grad-violet shadow-lg hover:opacity-90 transition text-sm">
+            <i class="fa-solid fa-calendar-plus"></i> Schedule Payment
+          </button>
+        </form>
+      </div>
+
+      <!-- Scheduled List -->
+      <div class="card rounded-2xl overflow-hidden lg:col-span-3">
+        <div class="p-4 border-b border-green-100 flex items-center justify-between">
+          <h3 class="font-outfit font-black text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-violet-600"></i> All Scheduled Payments
+          </h3>
+          <span class="badge badge-violet">{{ $scheduledPayments->count() }} total</span>
+        </div>
+        @if($scheduledPayments->isEmpty())
+        <div class="py-14 text-center text-slate-400 text-sm">
+          <i class="fa-solid fa-calendar-clock text-violet-300 text-3xl mb-2 block"></i>
+          No automatic payments scheduled yet.
+        </div>
+        @else
+        <div class="overflow-x-auto">
+          <table class="fin-table">
+            <thead><tr><th>Name</th><th>Amount</th><th>Schedule (IST)</th><th>Next Run</th><th>Category</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+            <tbody>
+              @foreach($scheduledPayments as $sp)
+              <tr>
+                <td>
+                  <p class="font-bold text-slate-800 text-xs">{{ $sp->name }}</p>
+                  <p class="text-[10px] text-slate-400">{{ $sp->recipient }}{{ $sp->description ? ' · '.$sp->description : '' }}</p>
+                </td>
+                <td><span class="font-outfit font-black text-rose-700 text-sm">₹{{ number_format((float)$sp->amount,2) }}</span></td>
+                <td class="text-[10px] text-slate-500">{{ $sp->scheduleLabel() }}</td>
+                <td class="text-[10px] text-slate-600 font-bold">{{ $sp->is_active ? $sp->nextRunLabel() : '—' }}</td>
+                <td><span class="badge badge-gray text-[9px]">{{ ucfirst($sp->category) }}</span></td>
+                <td>
+                  @if($sp->is_active)<span class="badge badge-green"><i class="fa-solid fa-check"></i> Active</span>
+                  @else<span class="badge badge-gray">Paused</span>@endif
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <form method="POST" action="{{ route('finance.scheduled-payments.toggle',$sp) }}" class="inline">
+                    @csrf
+                    <button class="px-2.5 py-1 rounded-lg text-[10px] font-bold {{ $sp->is_active ? 'bg-amber-50 border border-amber-200 text-amber-700' : 'bg-green-50 border border-green-200 text-emerald-700' }} hover:opacity-80 transition mr-1">
+                      <i class="fa-solid {{ $sp->is_active ? 'fa-pause' : 'fa-play' }}"></i> {{ $sp->is_active ? 'Pause' : 'Resume' }}
+                    </button>
+                  </form>
+                  <form method="POST" action="{{ route('finance.scheduled-payments.delete',$sp) }}" class="inline" onsubmit="return confirm('Delete scheduled payment {{ $sp->name }}?')">
+                    @csrf
+                    @method('DELETE')
+                    <button class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+        @endif
+      </div>
+    </div>
+    @endif
   </div>
 
 </div><!-- end main-content -->
@@ -692,13 +861,29 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f0fdf4;min-height:10
 
 <script>
 function showSection(name){
-  ['dashboard','staff','transactions','accounts'].forEach(s=>{
+  ['dashboard','staff','transactions','accounts','scheduled'].forEach(s=>{
     document.getElementById('section-'+s)?.classList.add('hidden');
     document.getElementById('nav-'+s)?.classList.remove('active');
   });
   document.getElementById('section-'+name)?.classList.remove('hidden');
   document.getElementById('nav-'+name)?.classList.add('active');
 }
+/* ── Real-time IST clock (Asia/Kolkata) ── */
+function tickIstClock(){
+  const el=document.getElementById('istClock');
+  if(!el)return;
+  el.textContent=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:true,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tickIstClock();
+setInterval(tickIstClock,1000);
+/* ── Auto-run scheduled payments heartbeat (every 60s, server checks IST date + time) ── */
+async function heartbeatScheduledPayments(){
+  try{
+    const token=document.querySelector('meta[name="csrf-token"]')?.content||'';
+    await fetch("{{ route('finance.scheduled-payments.run') }}",{method:'POST',headers:{'X-CSRF-TOKEN':token,'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}});
+  }catch(e){}
+}
+setInterval(heartbeatScheduledPayments,60000);
 @if(request()->hasAny(['q','status','type']))
 document.addEventListener('DOMContentLoaded',()=>showSection('transactions'));
 @endif
