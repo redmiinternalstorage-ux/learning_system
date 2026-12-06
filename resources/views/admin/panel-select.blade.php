@@ -281,7 +281,8 @@
 
                 {{-- ─ FINANCE DEPARTMENT ─ --}}
                 @if(Auth::user()->isAdmin() || Auth::user()->isFinance())
-                <div onclick="selectDepartment('finance', 'Finance Department', 'Payroll processing, salary payouts, transactions & monetary balance controls.', {{ Auth::user()->isFinance() || Auth::user()->isAdmin() ? 'true' : 'false' }})"
+                {{-- Finance ALWAYS requires password verification, even for finance users --}}
+                <div onclick="selectDepartment('finance', 'Finance Department', 'Payroll processing, salary payouts, transactions & monetary balance controls.', false)"
                      class="role-card card-finance au3">
                     <div class="flex items-center gap-4">
                         <div class="card-icon shadow-md shadow-amber-500/20"
