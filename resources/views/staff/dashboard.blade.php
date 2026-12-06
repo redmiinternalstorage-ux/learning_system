@@ -151,10 +151,10 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:#f6faf8;min-height:10
 
   <!-- Footer -->
   <div class="px-3 py-3 border-t border-green-100 flex-shrink-0">
-    <a href="{{ route('admin.switch-department') }}" class="nav-link text-amber-700 hover:bg-amber-50">
+    <a href="{{ route('admin.panel-select') }}" class="nav-link text-amber-700 hover:bg-amber-50">
       <i class="fa-solid fa-arrows-rotate w-4 text-center text-amber-500"></i> Switch Department
     </a>
-    <form method="POST" action="{{ route('admin.logout') }}" class="mt-0.5">
+    <form method="POST" action="{{ route('staff.logout') }}" class="mt-0.5">
       @csrf
       <button class="nav-link w-full text-left text-rose-600 hover:bg-rose-50">
         <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> Logout
