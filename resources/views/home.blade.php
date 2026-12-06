@@ -112,6 +112,57 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; overflow-
 ::-webkit-scrollbar { width:5px; }
 ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:#a7f3d0; border-radius:9999px; }
+
+/* ── Learning Curve Navbar Brand Animations ── */
+@keyframes lc-logo-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(5,150,105,0.5); }
+  50%      { box-shadow: 0 0 0 7px rgba(5,150,105,0); }
+}
+.lc-logo-anim { animation: lc-logo-pulse 2.8s ease-in-out infinite; }
+
+.lc-logo-ring {
+  position: absolute; inset: -2px; border-radius: inherit;
+  background: conic-gradient(from 0deg, #34d399 0%, transparent 60%);
+  animation: lc-spin 3s linear infinite;
+  opacity: 0.35;
+}
+@keyframes lc-spin { to { transform: rotate(360deg); } }
+
+@keyframes lc-name-shine {
+  0%,100% { background-position: -200% center; }
+  50%     { background-position: 200% center; }
+}
+.lc-brand-name {
+  background: linear-gradient(90deg, #0f172a 30%, #059669 50%, #0f172a 70%);
+  background-size: 300% auto;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: lc-name-shine 4s ease-in-out infinite;
+}
+
+/* Cycling tagline words */
+.lc-tagline-wrap { position: relative; }
+.lc-tagline-slide {
+  display: inline-block;
+  color: #059669;
+  animation: lc-tagline-cycle 8s ease-in-out infinite;
+}
+@keyframes lc-tagline-cycle {
+  0%  { opacity:1; transform:translateY(0);    content: 'LMS Portal'; }
+  18% { opacity:1; transform:translateY(0);    }
+  22% { opacity:0; transform:translateY(-8px); }
+  26% { opacity:0; transform:translateY(8px);  }
+  30% { opacity:1; transform:translateY(0);    }
+  48% { opacity:1; transform:translateY(0);    }
+  52% { opacity:0; transform:translateY(-8px); }
+  56% { opacity:0; transform:translateY(8px);  }
+  60% { opacity:1; transform:translateY(0);    }
+  78% { opacity:1; transform:translateY(0);    }
+  82% { opacity:0; transform:translateY(-8px); }
+  86% { opacity:0; transform:translateY(8px);  }
+  90% { opacity:1; transform:translateY(0);    }
+  100%{ opacity:1; transform:translateY(0);    }
+}
 </style>
 </head>
 <body>
@@ -123,12 +174,15 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; overflow-
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {{-- Logo --}}
         <a href="{{ route('home') }}" class="flex items-center gap-2.5 flex-shrink-0">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/30">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/30 relative overflow-hidden lc-logo-anim">
                 <i class="fa-solid fa-graduation-cap text-white text-sm"></i>
+                <div class="lc-logo-ring"></div>
             </div>
-            <div class="hidden sm:block">
-                <p class="font-black text-slate-900 text-sm leading-tight font-outfit">Learning Curve</p>
-                <p class="text-emerald-600 text-[9px] font-bold uppercase tracking-widest">LMS Portal</p>
+            <div class="hidden sm:block overflow-hidden">
+                <p class="font-black text-slate-900 text-sm leading-tight font-outfit lc-brand-name">Learning Curve</p>
+                <div class="lc-tagline-wrap text-[9px] font-bold uppercase tracking-widest overflow-hidden h-[13px]">
+                    <span class="lc-tagline-slide">LMS Portal</span>
+                </div>
             </div>
         </a>
 
@@ -762,6 +816,40 @@ document.addEventListener('click', (e) => {
         if (chevron) chevron.style.transform = '';
     }
 });
+
+// ── Learning Curve Navbar Tagline Cycling ──
+(function() {
+    const tags = ['LMS Portal', 'LJ University', 'Learn. Grow. Succeed.', 'Powered by Passion'];
+    let idx = 0;
+    const el = document.querySelector('.lc-tagline-slide');
+    if (!el) return;
+    setInterval(() => {
+        el.style.transition = 'opacity 0.3s, transform 0.3s';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => {
+            idx = (idx + 1) % tags.length;
+            el.textContent = tags[idx];
+            el.style.transform = 'translateY(8px)';
+            setTimeout(() => {
+                el.style.transform = 'translateY(0)';
+                el.style.opacity = '1';
+            }, 50);
+        }, 320);
+    }, 2800);
+})();
+
+// ── India Time Greeting on home page if logged in ──
+(function() {
+    const greetEl = document.getElementById('home-greeting-text');
+    if (!greetEl) return;
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const ist = new Date(utc + (5.5 * 3600000));
+    const h = ist.getHours();
+    let g = h >= 5 && h < 12 ? '☀️ Good Morning' : h < 17 ? '🌤️ Good Afternoon' : h < 21 ? '🌆 Good Evening' : '🌙 Good Night';
+    greetEl.textContent = g + ', ' + greetEl.dataset.name + '!';
+})();
 </script>
 </body>
 </html>
