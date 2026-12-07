@@ -210,6 +210,66 @@ Route::get('/run-campus-setup', function () {
         $db->statement('CREATE INDEX IF NOT EXISTS idx_user_notifications_user_read ON user_notifications (user_id, is_read)');
     });
 
+    // 5a. technical_reports (Technical Support Team Panel)
+    $run('technical_reports table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS technical_reports (
+            id BIGSERIAL PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            title VARCHAR(200) NOT NULL,
+            description TEXT NOT NULL,
+            screenshot_path VARCHAR(255),
+            page_url VARCHAR(500),
+            browser VARCHAR(100),
+            device_type VARCHAR(20),
+            status VARCHAR(30) NOT NULL DEFAULT \'pending\',
+            priority VARCHAR(20) NOT NULL DEFAULT \'medium\',
+            admin_notes TEXT,
+            assigned_to BIGINT REFERENCES users(id) ON DELETE SET NULL,
+            started_at TIMESTAMP,
+            solved_at TIMESTAMP,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )');
+        $db->statement('CREATE INDEX IF NOT EXISTS idx_tech_reports_status ON technical_reports (status)');
+        $db->statement('CREATE INDEX IF NOT EXISTS idx_tech_reports_user ON technical_reports (user_id)');
+    });
+
+    // 5b. technical_report_updates (history log)
+    $run('technical_report_updates table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS technical_report_updates (
+            id BIGSERIAL PRIMARY KEY,
+            report_id BIGINT NOT NULL REFERENCES technical_reports(id) ON DELETE CASCADE,
+            old_status VARCHAR(30),
+            new_status VARCHAR(30) NOT NULL,
+            note TEXT,
+            changed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )');
+        $db->statement('CREATE INDEX IF NOT EXISTS idx_tech_report_updates_report ON technical_report_updates (report_id)');
+    });
+
+    // 5c. scheduled_payments (auto payments)
+    $run('scheduled_payments table', function() use ($db) {
+        $db->statement('CREATE TABLE IF NOT EXISTS scheduled_payments (
+            id BIGSERIAL PRIMARY KEY,
+            name VARCHAR(200) NOT NULL,
+            amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+            day_of_month SMALLINT NOT NULL DEFAULT 1,
+            payment_time TIME,
+            recipient VARCHAR(255),
+            description TEXT,
+            recurring BOOLEAN NOT NULL DEFAULT true,
+            category VARCHAR(60) DEFAULT \'other\',
+            is_active BOOLEAN NOT NULL DEFAULT true,
+            last_run_at TIMESTAMP,
+            next_run_at TIMESTAMP,
+            created_by BIGINT,
+            created_at TIMESTAMP,
+            updated_at TIMESTAMP
+        )');
+    });
+
     // 6. Mark all campus migrations as done in migrations table so artisan doesn't retry
     $migrations = [
         '2026_10_25_000001_add_indexes_to_content_tables',
@@ -220,6 +280,8 @@ Route::get('/run-campus-setup', function () {
         '2026_11_30_100001_update_finance_balance_to_200000',
         '2026_11_30_200001_add_auto_payment_fields',
         '2026_12_02_000001_create_all_campus_tables_safe',
+        '2026_12_15_000001_create_scheduled_payments_table',
+        '2026_12_20_000001_create_technical_reports_table',
     ];
     $maxBatch = $db->selectOne('SELECT COALESCE(MAX(batch), 0) + 1 AS b FROM migrations')->b;
     foreach ($migrations as $m) {
@@ -338,6 +400,12 @@ Route::middleware('auth')->group(function () {
 
     // AI Chatbot
     Route::post('/ai-chat', [\App\Http\Controllers\AiChatController::class, 'ask'])->name('ai.chat');
+
+    // Technical Issue Reports (user side)
+    Route::get('/tech-reports',                       [\App\Http\Controllers\TechnicalReportController::class, 'index'])->name('tech-reports.index');
+    Route::post('/tech-reports',                      [\App\Http\Controllers\TechnicalReportController::class, 'store'])->name('tech-reports.store');
+    Route::get('/tech-reports/{report}',              [\App\Http\Controllers\TechnicalReportController::class, 'show'])->name('tech-reports.show');
+    Route::post('/tech-reports/{report}/note',        [\App\Http\Controllers\TechnicalReportController::class, 'addNote'])->name('tech-reports.note');
 
     // Notifications (user side)
     Route::get('/notifications/count',    [\App\Http\Controllers\NotificationController::class, 'count'])->name('notifications.count');
@@ -486,6 +554,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/notifications',        [\App\Http\Controllers\AdminNotificationController::class, 'index'])->name('notifications');
     Route::post('/notifications/send',  [\App\Http\Controllers\AdminNotificationController::class, 'send'])->name('notifications.send');
     Route::delete('/notifications/clear', [\App\Http\Controllers\AdminNotificationController::class, 'clear'])->name('notifications.clear');
+
+    // ── Technical Support Team Panel (Main Admin + Staff-with-dept only) ──
+    Route::get('/tech-reports',                          [\App\Http\Controllers\AdminTechnicalController::class, 'index'])->name('tech.index');
+    Route::get('/tech-reports/{report}',                 [\App\Http\Controllers\AdminTechnicalController::class, 'show'])->name('tech.show');
+    Route::post('/tech-reports/{report}/status',         [\App\Http\Controllers\AdminTechnicalController::class, 'updateStatus'])->name('tech.status');
+    Route::post('/tech-reports/{report}/assign',         [\App\Http\Controllers\AdminTechnicalController::class, 'assign'])->name('tech.assign');
+    Route::post('/tech-reports/{report}/note',           [\App\Http\Controllers\AdminTechnicalController::class, 'note'])->name('tech.note');
 });
 
 // ── Staff Portal (staff role only) ───────────────────────────────────────────
