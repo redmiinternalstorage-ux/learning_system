@@ -249,6 +249,19 @@
                 <span class="ml-auto text-[8px] font-black bg-emerald-600 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $staffCount }}</span>
                 @endif
             </a>
+
+            {{-- Technical Support Team Panel --}}
+            <a href="{{ route('admin.tech.index') }}" class="nav-item {{ request()->routeIs('admin.tech*') ? 'active' : '' }}">
+                <i class="nav-icon fa-solid fa-headset text-indigo-600"></i> Technical Team Panel
+                @php
+                    $techPending = \Illuminate\Support\Facades\Cache::remember('sidebar_tech_pending', 60, function() {
+                        try { return \Illuminate\Support\Facades\Schema::hasTable('technical_reports') ? \App\Models\TechnicalReport::whereIn('status', ['pending', 'in_progress', 'under_working'])->count() : 0; } catch(\Throwable $e) { return 0; }
+                    });
+                @endphp
+                @if($techPending > 0)
+                <span class="ml-auto text-[8px] font-black bg-indigo-600 text-white px-1.5 py-0.5 rounded-full min-w-[18px] text-center">{{ $techPending }}</span>
+                @endif
+            </a>
             <a href="{{ route('admin.attendance.index') }}" class="nav-item {{ request()->routeIs('admin.attendance*') ? 'active' : '' }}">
                 <i class="nav-icon fa-solid fa-calendar-check text-teal-600"></i> Attendance Sheet
             </a>
