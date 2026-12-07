@@ -219,6 +219,11 @@
 
         <p class="section-label px-3 mb-2 mt-4">Support</p>
 
+        <a href="{{ route('tech-reports.index') }}"
+           class="nav-link {{ request()->routeIs('tech-reports.*') ? 'active' : '' }}">
+            <i class="icon fa-solid fa-screwdriver-wrench"></i> Report Technical Issue
+        </a>
+
         <a href="{{ route('help.index') }}"
            class="nav-link {{ request()->routeIs('help.*') || request()->routeIs('chat.*') ? 'active' : '' }}">
             <i class="icon fa-solid fa-headset"></i> Help & Support Center
