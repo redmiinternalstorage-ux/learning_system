@@ -1,0 +1,30 @@
+=== COLLEGE/CAMPUS 500 DIAGNOSIS ===
+
+auth.php staff provider: EXISTS
+auth.php providers staff: DEFINED
+
+CollegeAdmin.php students() has Schema::hasColumn: YES (safe)
+
+college/layout.blade.php studentsCount() calls: 4 (each is a DB query)
+If college_admin_id missing in DB, each will 500
+
+campus/auth/index.blade.php routes used:
+  - campus.login.post
+  - campus.register.post
+  - home
+  - login
+  - college.login
+
+college/auth/login.blade.php routes used:
+  - college.login.post
+  - college.register
+  - campus.login
+  - home
+
+CollegeAdminController has ensureCollegeAdminIdColumn: YES
+CollegeAdminController register(): EXISTS
+
+entrypoint.sh APP_DEBUG: FROM ENV
+render.yaml APP_DEBUG value: NOT FOUND
+
+=== END ===

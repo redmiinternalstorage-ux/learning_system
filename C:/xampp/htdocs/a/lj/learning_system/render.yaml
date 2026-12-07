@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: learning-system
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: APP_NAME
+        value: "Learning Curve"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "true"
+      - key: APP_KEY
+        generateValue: true
+      # PostgreSQL external DB — permanent, never resets
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        value: dpg-dbv6jn8u01pc73cvlsf0-a.oregon-postgres.render.com
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: db_mt56
+      - key: DB_USERNAME
+        value: db_mt56_user
+      - key: DB_PASSWORD
+        value: wcDzmgoffuZJTg1exS82NK4DWv5ZhXJZ
+      - key: DB_SSLMODE
+        value: require
+      # Render URL — required for HTTPS session cookies
+      - key: APP_URL
+        value: https://learning-system-1-ba9g.onrender.com
+      # Email — Render free plan blocks SMTP ports, so mail goes via Brevo's HTTPS API.
+      # Set BREVO_API_KEY in the Render dashboard (Environment tab).
+      - key: MAIL_MAILER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        value: noreplychatzone@gmail.com
+      - key: MAIL_FROM_NAME
+        value: "Learning Curve"

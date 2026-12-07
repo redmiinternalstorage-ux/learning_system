@@ -1,0 +1,5 @@
+No syntax errors detected in c:\xampp\htdocs\a\lj\learning_system\app\Http\Controllers\CollegeAdminController.php
+No syntax errors detected in c:\xampp\htdocs\a\lj\learning_system\app\Http\Controllers\CampusController.php
+No syntax errors detected in c:\xampp\htdocs\a\lj\learning_system\app\Http\Middleware\CampusMiddleware.php
+No syntax errors detected in c:\xampp\htdocs\a\lj\learning_system\app\Models\CollegeAdmin.php
+No syntax errors detected in c:\xampp\htdocs\a\lj\learning_system\app\Providers\AppServiceProvider.php
