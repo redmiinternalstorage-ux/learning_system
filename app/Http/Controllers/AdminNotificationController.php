@@ -22,56 +22,51 @@ class AdminNotificationController extends Controller
             'today'  => UserNotification::whereDate('created_at', today())->count(),
         ];
 
-        $users = User::orderBy('name')->get(['id', 'name', 'email', 'role']);
-
-        return view('admin.notifications.index', compact('recent', 'stats', 'users'));
+        return view('admin.notifications.index', compact('recent', 'stats'));
     }
 
-    /** Send notification to user(s) or broadcast */
-    public function send(Request $request)
+    /** Auto-send a random motivational notification to a random user */
+    public function autoSend()
     {
-        $request->validate([
-            'target'    => 'required|in:all,role,users',
-            'role'      => 'required_if:target,role|nullable|in:student,instructor,staff,finance',
-            'user_ids'  => 'required_if:target,users|nullable|array',
-            'user_ids.*'=> 'exists:users,id',
-            'type'      => 'required|in:info,success,warning,alert,update,promo',
-            'title'     => 'required|string|max:100',
-            'message'   => 'required|string|max:500',
-            'link'      => 'nullable|url|max:300',
-        ]);
-
-        $admin = Auth::user();
-        $count = 0;
+        $messages = [
+            ['title' => '🚀 Keep Learning!',        'message' => 'You\'re doing amazing! Complete your next lesson and stay ahead of the curve.', 'type' => 'info'],
+            ['title' => '🎯 Daily Goal Reminder',    'message' => 'Have you checked your progress today? Every step counts towards your certificate!', 'type' => 'update'],
+            ['title' => '⭐ New Course Available',   'message' => 'Explore the latest courses added to your learning platform. Start something new today!', 'type' => 'info'],
+            ['title' => '🏆 You\'re on a Streak!',  'message' => 'Consistency is the key to mastery. Keep showing up every day!', 'type' => 'success'],
+            ['title' => '💡 Pro Tip',                'message' => 'Did you know? Students who complete tasks regularly score 40% better. Try submitting a task today!', 'type' => 'info'],
+            ['title' => '📚 Course Update',          'message' => 'New content has been added to courses you\'re enrolled in. Check it out now!', 'type' => 'update'],
+            ['title' => '✅ Well Done!',             'message' => 'Your dedication to learning is inspiring. Keep going — your certificate is closer than you think!', 'type' => 'success'],
+            ['title' => '🔔 Don\'t Miss Out',        'message' => 'Log in and check your dashboard for new announcements and updates!', 'type' => 'alert'],
+            ['title' => '🌟 Achievement Unlocked',   'message' => 'Your learning journey is building real skills. Stay focused and finish strong!', 'type' => 'success'],
+            ['title' => '📝 Task Reminder',          'message' => 'You have pending tasks waiting for your submission. Complete them to earn full marks!', 'type' => 'warning'],
+        ];
 
         try {
-            if ($request->target === 'all') {
-                $count = UserNotification::broadcast(
-                    $request->title, $request->message,
-                    $request->type, $request->link, $admin->id
-                );
-            } elseif ($request->target === 'role') {
-                $count = UserNotification::broadcast(
-                    $request->title, $request->message,
-                    $request->type, $request->link, $admin->id, $request->role
-                );
-            } else {
-                foreach ($request->user_ids as $uid) {
-                    UserNotification::send(
-                        (int)$uid, $request->title, $request->message,
-                        $request->type, $request->link, $admin->id
-                    );
-                    $count++;
-                }
+            $user = User::where('role', 'student')->inRandomOrder()->first();
+
+            if (!$user) {
+                return response()->json(['ok' => false, 'message' => 'No students found.'], 404);
             }
 
-            ActivityLogger::log('notification.sent', 'UserNotification', null,
-                $request->title, "Target: {$request->target}, Count: {$count}");
+            $msg = $messages[array_rand($messages)];
+
+            UserNotification::send(
+                $user->id,
+                $msg['title'],
+                $msg['message'],
+                $msg['type'],
+                null,
+                Auth::id()
+            );
+
+            ActivityLogger::log('notification.auto_sent', 'UserNotification', null,
+                $msg['title'], "Auto-sent to: {$user->name} ({$user->email})");
 
             return response()->json([
-                'ok'      => true,
-                'message' => "✅ Notification sent to {$count} user(s).",
-                'count'   => $count,
+                'ok'        => true,
+                'message'   => "✅ Notification sent to {$user->name}.",
+                'recipient' => $user->name,
+                'title'     => $msg['title'],
             ]);
         } catch (\Throwable $e) {
             return response()->json(['ok' => false, 'message' => $e->getMessage()], 500);
