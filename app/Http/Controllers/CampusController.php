@@ -53,36 +53,28 @@ class CampusController extends Controller
             $domain = null;
         }
 
-        // Generate OTP
-        $otp = str_pad(random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
-
         try {
             $student = CampusStudent::create([
-                'name'          => $request->name,
-                'college_email' => strtolower($request->college_email),
-                'password'      => Hash::make($request->password),
-                'college_name'  => $domain?->college_name,
-                'student_id'    => null,
-                'department'    => null,
-                'semester'      => null,
-                'phone'         => null,
-                'status'        => 'pending',
-                'otp'           => $otp,
-                'otp_expires_at'=> now()->addMinutes(10),
-                'email_verified'=> false,
+                'name'           => $request->name,
+                'college_email'  => strtolower($request->college_email),
+                'password'       => Hash::make($request->password),
+                'college_name'   => $domain?->college_name,
+                'student_id'     => null,
+                'department'     => null,
+                'semester'       => null,
+                'phone'          => null,
+                'status'         => 'pending',
+                'email_verified' => true,
+                'otp'            => null,
+                'otp_expires_at' => null,
             ]);
         } catch (\Throwable $e) {
             Log::error('CampusStudent create failed: ' . $e->getMessage());
             return back()->withErrors(['college_email' => 'Registration failed: ' . $e->getMessage()])->withInput();
         }
 
-        // Send verification OTP
-        $this->sendOtpMail($student->college_email, $student->name, $otp);
-
-        session(['campus_otp_email' => $student->college_email]);
-
-        return redirect()->route('campus.verify-email')
-            ->with('success', 'OTP sent to ' . $student->college_email . '. Please verify your email.');
+        return redirect()->route('campus.login')
+            ->with('success', 'Registration successful! Your application is pending admin approval. You will be notified once approved.');
     }
 
     // ── Email Verification ─────────────────────────────────────
@@ -499,6 +491,189 @@ class CampusController extends Controller
         }
 
         return view('campus.leaderboard', compact('student', 'leaders'));
+    }
+
+    // ── Exams: List ────────────────────────────────────────────
+    public function exams()
+    {
+        $student = Auth::guard('campus')->user();
+
+        // Find this student's college admin
+        $college = \App\Models\CollegeAdmin::where('college_name', $student->college_name)->first();
+        if (!$college && $student->college_admin_id) {
+            $college = \App\Models\CollegeAdmin::find($student->college_admin_id);
+        }
+
+        $exams = collect();
+        $attempts = collect();
+
+        if ($college) {
+            // Sync statuses so live/closed are auto-updated
+            \App\Models\CollegeExam::syncStatuses($college->id);
+
+            $examList = \App\Models\CollegeExam::where('college_admin_id', $college->id)
+                ->latest('exam_date')->get();
+
+            $exams = $examList->groupBy('status');
+
+            // Get this student's attempts
+            $examIds = $examList->pluck('id');
+            $attemptList = \App\Models\CollegeExamAttempt::where('campus_student_id', $student->id)
+                ->whereIn('exam_id', $examIds)->get()->keyBy('exam_id');
+            $attempts = $attemptList;
+        }
+
+        return view('campus.exams', compact('student', 'exams', 'attempts'));
+    }
+
+    // ── Exams: Take (GET — load exam form) ─────────────────────
+    public function takeExam(\App\Models\CollegeExam $exam)
+    {
+        $student = Auth::guard('campus')->user();
+
+        // Verify this exam belongs to the student's college
+        $college = \App\Models\CollegeAdmin::where('college_name', $student->college_name)->first();
+        if (!$college) $college = \App\Models\CollegeAdmin::find($student->college_admin_id);
+        abort_unless($college && $exam->college_admin_id === $college->id, 403);
+
+        // Sync status
+        \App\Models\CollegeExam::syncStatuses($college->id);
+        $exam->refresh();
+
+        if ($exam->status !== 'live') {
+            return redirect()->route('campus.exams')->with('error', 'This exam is not currently live.');
+        }
+
+        // Create or resume attempt
+        $attempt = \App\Models\CollegeExamAttempt::firstOrCreate(
+            ['exam_id' => $exam->id, 'campus_student_id' => $student->id],
+            ['started_at' => now(), 'status' => 'in_progress']
+        );
+
+        if ($attempt->status === 'submitted') {
+            return redirect()->route('campus.exams')->with('info', 'You have already submitted this exam.');
+        }
+
+        $exam->load('questions');
+        $savedAnswers = \App\Models\CollegeExamAnswer::where('attempt_id', $attempt->id)
+            ->get()->keyBy('question_id');
+
+        $endAt = $exam->endAt();
+
+        return view('campus.exam-take', compact('student', 'exam', 'attempt', 'savedAnswers', 'endAt'));
+    }
+
+    // ── Exams: Submit ──────────────────────────────────────────
+    public function submitExam(Request $request, \App\Models\CollegeExam $exam)
+    {
+        $student = Auth::guard('campus')->user();
+
+        $attempt = \App\Models\CollegeExamAttempt::where('exam_id', $exam->id)
+            ->where('campus_student_id', $student->id)
+            ->where('status', 'in_progress')
+            ->first();
+
+        if (!$attempt) {
+            return redirect()->route('campus.exams')->with('error', 'No active attempt found.');
+        }
+
+        $exam->load('questions');
+        $answers = $request->input('answers', []);
+        $totalScore = 0;
+
+        foreach ($exam->questions as $q) {
+            $input = $answers[$q->id] ?? [];
+            $selectedOpt  = isset($input['selected']) ? strtolower(trim($input['selected'])) : null;
+            $answerText   = isset($input['text']) ? trim($input['text']) : null;
+            $isCorrect    = false;
+            $marksAwarded = 0;
+
+            if ($q->type === 'mcq' && $selectedOpt) {
+                $isCorrect = (strtolower($q->correct_answer) === $selectedOpt);
+                $marksAwarded = $isCorrect ? $q->marks : 0;
+            } elseif ($q->type === 'blank' && $answerText) {
+                $isCorrect = (strtolower(trim($q->correct_answer ?? '')) === strtolower($answerText));
+                $marksAwarded = $isCorrect ? $q->marks : 0;
+            } elseif ($q->type === 'descriptive') {
+                // Descriptive: award full marks if answered (manual review can be added later)
+                $isCorrect    = !empty($answerText);
+                $marksAwarded = $isCorrect ? $q->marks : 0;
+            }
+
+            $totalScore += $marksAwarded;
+
+            \App\Models\CollegeExamAnswer::updateOrCreate(
+                ['attempt_id' => $attempt->id, 'question_id' => $q->id],
+                [
+                    'selected_option' => $selectedOpt,
+                    'answer_text'     => $answerText,
+                    'is_correct'      => $isCorrect,
+                    'marks_awarded'   => $marksAwarded,
+                ]
+            );
+        }
+
+        $attempt->update([
+            'total_score'  => $totalScore,
+            'submitted_at' => now(),
+            'status'       => 'submitted',
+        ]);
+
+        return redirect()->route('campus.exams')->with('success', '✅ Exam submitted successfully! Results will be published by your college.');
+    }
+
+    // ── Exams: Result (view after publish) ─────────────────────
+    public function examResult(\App\Models\CollegeExam $exam)
+    {
+        $student = Auth::guard('campus')->user();
+
+        // Verify student's college
+        $college = \App\Models\CollegeAdmin::where('college_name', $student->college_name)->first();
+        if (!$college) $college = \App\Models\CollegeAdmin::find($student->college_admin_id);
+        abort_unless($college && $exam->college_admin_id === $college->id, 403);
+
+        if ($exam->status !== 'results_published') {
+            return redirect()->route('campus.exams')->with('error', 'Results have not been published yet.');
+        }
+
+        $attempt = \App\Models\CollegeExamAttempt::where('exam_id', $exam->id)
+            ->where('campus_student_id', $student->id)
+            ->first();
+
+        $answers = collect();
+        if ($attempt) {
+            $answers = \App\Models\CollegeExamAnswer::where('attempt_id', $attempt->id)->get();
+        }
+
+        // Rankings
+        $allSubmitted = \App\Models\CollegeExamAttempt::where('exam_id', $exam->id)
+            ->where('status', 'submitted')
+            ->with('student')
+            ->get()
+            ->sortByDesc(fn($a) => [$a->total_score, -($a->submitted_at?->timestamp ?? 0)])
+            ->values();
+
+        $top5 = $allSubmitted->take(5);
+        $totalAppeared = $allSubmitted->count();
+        $rank = 1;
+        $percent = 0;
+
+        if ($attempt && $attempt->status === 'submitted') {
+            $percent = $exam->total_marks > 0 ? round($attempt->total_score / $exam->total_marks * 100) : 0;
+            foreach ($allSubmitted as $i => $att) {
+                if ($att->campus_student_id === $student->id) {
+                    $rank = $i + 1;
+                    break;
+                }
+            }
+        }
+
+        $exam->load('questions', 'college');
+
+        return view('campus.exam-result', compact(
+            'student', 'exam', 'attempt', 'answers',
+            'top5', 'totalAppeared', 'rank', 'percent'
+        ));
     }
 
     // ── Helper: Send OTP Mail ──────────────────────────────────
