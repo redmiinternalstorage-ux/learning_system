@@ -97,6 +97,21 @@ class AuthController extends Controller
                 return back()->withErrors(['email' => 'Your account has been blocked. Please contact admin.']);
             }
 
+            // Staff/Finance redirect to their own dashboards
+            if ($user->isStaff() && !$user->isAdmin()) {
+                // Pure staff (not admin) → Staff Portal only
+                session(['active_department' => 'staff']);
+                return redirect()->route('staff.dashboard')
+                    ->with('welcome', 'Welcome back, ' . $user->name . '!');
+            }
+
+            if ($user->isFinance() && !$user->isAdmin()) {
+                // Pure finance (not admin) → Finance Portal only
+                session(['active_department' => 'finance']);
+                return redirect()->route('finance.dashboard')
+                    ->with('welcome', 'Welcome back, ' . $user->name . '!');
+            }
+
             // Admin/Staff/Finance → redirect to admin portal
             if ($user->hasAdminAccess()) {
                 return redirect()->route('admin.panel-select')
@@ -188,6 +203,29 @@ class AuthController extends Controller
     public function dashboard()
     {
         $user = Auth::user();
+
+        // Staff / Finance / Admin should NEVER see the student dashboard.
+        // Guard against direct URL access to /dashboard by privileged roles.
+        if ($user->isAdmin()) {
+            if (session('active_department') === 'admin') {
+                return redirect()->route('admin.dashboard');
+            }
+            return redirect()->route('admin.panel-select');
+        }
+        if ($user->isStaff()) {
+            if (session('active_department') === 'staff') {
+                return redirect()->route('staff.dashboard');
+            }
+            return redirect()->route('staff.login')
+                ->with('info', 'Please sign in to the Staff Portal.');
+        }
+        if ($user->isFinance()) {
+            if (session('active_department') === 'finance') {
+                return redirect()->route('finance.dashboard');
+            }
+            return redirect()->route('finance.login')
+                ->with('info', 'Please sign in to the Finance Portal.');
+        }
 
         // Single query — load all enrolled courses with pivot once
         $allCourses    = $user->courses()->orderBy('courses.created_at', 'desc')->get();
