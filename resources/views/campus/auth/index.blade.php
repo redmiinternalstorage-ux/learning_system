@@ -134,7 +134,7 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; }
                     <button type="submit" class="btn-primary mt-2">
                         <i class="fa-solid fa-user-graduate mr-2"></i> Apply for Campus Access
                     </button>
-                    <p class="text-center text-emerald-400/70 text-xs">After registration, verify your email and wait for admin approval.</p>
+                    <p class="text-center text-emerald-400/70 text-xs">After registration, your application will be reviewed by the admin. You will be able to login once approved.</p>
                 </div>
             </form>
         </div>
