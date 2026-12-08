@@ -66,13 +66,6 @@ class AuthController extends Controller
             $campusStudent = \App\Models\CampusStudent::where('college_email', strtolower($request->email))->first();
             if ($campusStudent && \Illuminate\Support\Facades\Hash::check($request->password, $campusStudent->password)) {
                 // Check status
-                if (!$campusStudent->email_verified) {
-                    session(['campus_otp_email' => $campusStudent->college_email]);
-                    $otp = str_pad(random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
-                    $campusStudent->update(['otp' => $otp, 'otp_expires_at' => now()->addMinutes(10)]);
-                    try { \App\Helpers\GoogleMailHelper::sendRaw($campusStudent->college_email, '🎓 Campus OTP — Learning Curve', "<div style='font-family:sans-serif;padding:24px;'><h2>Your OTP: <strong style='color:#059669;letter-spacing:4px;'>{$otp}</strong></h2><p>Expires in 10 minutes.</p></div>"); } catch (\Throwable $e) {}
-                    return redirect()->route('campus.verify-email')->with('info', 'Please verify your email first.');
-                }
                 if ($campusStudent->status === 'pending') {
                     return back()->withErrors(['email' => 'Your campus application is pending admin approval.']);
                 }
