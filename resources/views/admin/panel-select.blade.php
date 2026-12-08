@@ -74,6 +74,12 @@
             --card-glow:    linear-gradient(135deg, rgba(245,158,11,.05) 0%, transparent 60%);
             --card-shadow:  0 20px 40px -10px rgba(245,158,11,.12);
         }
+        /* Tech card */
+        .card-tech {
+            --card-border:  #c7d2fe;
+            --card-glow:    linear-gradient(135deg, rgba(99,102,241,.05) 0%, transparent 60%);
+            --card-shadow:  0 20px 40px -10px rgba(99,102,241,.12);
+        }
         /* Student card */
         .card-student {
             --card-border:  #bbf7d0;
@@ -307,6 +313,40 @@
                             <i class="fa-solid fa-lock text-amber-400 text-xs"></i>
                             <i class="fa-solid fa-arrow-right arrow-icon text-slate-400 text-sm"></i>
                         </div>
+                    </div>
+                </a>
+                @endif
+
+                {{-- ─ TECHNICAL TEAM PANEL ─ --}}
+                @if(Auth::user()->isAdmin() || Auth::user()->isStaff())
+                @php
+                    $techRoute = Auth::user()->isAdmin()
+                        ? route('admin.tech.index')
+                        : route('staff.tech.index');
+                @endphp
+                <a href="{{ $techRoute }}" class="role-card card-tech au3">
+                    <div class="flex items-center gap-4">
+                        <div class="card-icon shadow-md shadow-indigo-500/20"
+                             style="background: linear-gradient(135deg, #4f46e5, #7c3aed);">
+                            <i class="fa-solid fa-headset text-white text-lg"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap mb-1">
+                                <p class="text-slate-900 font-extrabold text-base leading-none font-outfit">Technical Team Panel</p>
+                                <span class="role-badge bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                    <i class="fa-solid fa-shield-halved text-[8px]"></i> Restricted
+                                </span>
+                            </div>
+                            <p class="text-slate-500 text-[11px] mb-3">
+                                Monitor, investigate and resolve all reported technical issues with full status tracking
+                            </p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <span class="perm-pill" style="background:#eef2ff;border-color:#c7d2fe;color:#3730a3"><i class="fa-solid fa-bug"></i> Bug Reports</span>
+                                <span class="perm-pill" style="background:#eef2ff;border-color:#c7d2fe;color:#3730a3"><i class="fa-solid fa-screwdriver-wrench"></i> Assign & Fix</span>
+                                <span class="perm-pill" style="background:#eef2ff;border-color:#c7d2fe;color:#3730a3"><i class="fa-solid fa-timeline"></i> Status Log</span>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-arrow-right arrow-icon text-slate-400 text-sm flex-shrink-0"></i>
                     </div>
                 </a>
                 @endif
