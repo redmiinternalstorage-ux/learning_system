@@ -6,7 +6,7 @@
 <div class="space-y-5">
 
     <div class="flex items-center justify-between flex-wrap gap-3">
-        <a href="{{ route('admin.tech.index') }}" class="text-xs font-bold text-slate-500 hover:text-indigo-700 transition flex items-center gap-1.5">
+        <a href="{{ request()->routeIs('staff.*') ? route('staff.tech.index') : route('admin.tech.index') }}" class="text-xs font-bold text-slate-500 hover:text-indigo-700 transition flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-left"></i> All Reports
         </a>
         @php $st = \App\Models\TechnicalReport::$statuses[$report->status]; @endphp
@@ -64,7 +64,7 @@
                     <i class="fa-solid fa-arrows-rotate text-indigo-500"></i> Update Status
                 </h3>
 
-                <form method="POST" action="{{ route('admin.tech.status', $report) }}" class="space-y-4">
+                <form method="POST" action="{{ request()->routeIs('staff.*') ? route('staff.tech.status', $report) : route('admin.tech.status', $report) }}" class="space-y-4">
                     @csrf
                     <div class="flex flex-wrap gap-2 mb-3">
                         @foreach(\App\Models\TechnicalReport::$statuses as $key => $s)
@@ -102,7 +102,7 @@
                 <h3 class="text-sm font-extrabold text-slate-900 mb-3 flex items-center gap-2">
                     <i class="fa-solid fa-magnifying-glass text-slate-500"></i> Investigation Notes (Internal)
                 </h3>
-                <form method="POST" action="{{ route('admin.tech.note', $report) }}" class="space-y-3">
+                <form method="POST" action="{{ request()->routeIs('staff.*') ? route('staff.tech.note', $report) : route('admin.tech.note', $report) }}" class="space-y-3">
                     @csrf
                     <textarea name="note" required maxlength="3000" rows="3" placeholder="Internal findings, root cause, debugging progress..." class="inp">{{ old('note', $report->admin_notes) }}</textarea>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
@@ -120,7 +120,7 @@
                 <h3 class="text-xs font-black uppercase tracking-widest text-slate-400 mb-3">
                     <i class="fa-solid fa-user-plus"></i> Assign to Team Member
                 </h3>
-                <form method="POST" action="{{ route('admin.tech.assign', $report) }}" class="space-y-3">
+                <form method="POST" action="{{ request()->routeIs('staff.*') ? route('staff.tech.assign', $report) : route('admin.tech.assign', $report) }}" class="space-y-3">
                     @csrf
                     <select name="assigned_to" class="inp">
                         <option value="">— Unassigned —</option>
