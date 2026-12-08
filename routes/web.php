@@ -976,9 +976,6 @@ Route::prefix('campus')->name('campus.')->group(function () {
     Route::post('/login',    [\App\Http\Controllers\CampusController::class, 'login'])->name('login.post');
     Route::get('/register',  [\App\Http\Controllers\CampusController::class, 'showRegister'])->name('register');
     Route::post('/register', [\App\Http\Controllers\CampusController::class, 'register'])->name('register.post');
-    Route::get('/verify-email',  [\App\Http\Controllers\CampusController::class, 'showVerifyEmail'])->name('verify-email');
-    Route::post('/verify-email', [\App\Http\Controllers\CampusController::class, 'verifyEmail'])->name('verify-email.post');
-    Route::post('/resend-otp',   [\App\Http\Controllers\CampusController::class, 'resendOtp'])->name('resend-otp');
     Route::post('/logout',       [\App\Http\Controllers\CampusController::class, 'logout'])->name('logout');
 });
 
