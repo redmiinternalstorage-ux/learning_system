@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Helpers\MailLogger;
 use App\Models\TechnicalReport;
 use App\Models\TechnicalReportUpdate;
+use App\Models\User;
 use App\Models\UserNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,42 +15,49 @@ class AdminTechnicalController extends Controller
     // ── Panel Dashboard — all reports with filters ───────────────────────
     public function index(Request $request)
     {
-        $query = TechnicalReport::with(['user', 'assignee']);
+        try {
+            $query = TechnicalReport::with(['user', 'assignee']);
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('priority')) {
-            $query->where('priority', $request->priority);
-        }
-        if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
-                $q->where('title', 'like', "%{$s}%")
-                  ->orWhere('description', 'like', "%{$s}%")
-                  ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$s}%"));
-            });
-        }
+            if ($request->filled('status')) {
+                $query->where('status', $request->status);
+            }
+            if ($request->filled('priority')) {
+                $query->where('priority', $request->priority);
+            }
+            if ($request->filled('search')) {
+                $s = $request->search;
+                $query->where(function ($q) use ($s) {
+                    $q->where('title', 'like', "%{$s}%")
+                      ->orWhere('description', 'like', "%{$s}%")
+                      ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$s}%"));
+                });
+            }
 
-        switch ($request->sort) {
-            case 'oldest':   $query->oldest(); break;
-            case 'priority': $query->orderByRaw("CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END"); break;
-            default:         $query->latest(); break;
-        }
+            switch ($request->sort) {
+                case 'oldest':   $query->oldest(); break;
+                case 'priority': $query->orderByRaw("CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END"); break;
+                default:         $query->latest(); break;
+            }
 
-        $reports = $query->paginate(15)->withQueryString();
+            $reports = $query->paginate(15)->withQueryString();
+        } catch (\Throwable $e) {
+            $reports = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+            session()->flash('error', 'Technical reports table is not set up yet. <a href="/run-campus-setup" class="underline font-bold">Run Setup →</a>');
+        }
 
         // Stats (single aggregate)
-        $counts = TechnicalReport::selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status');
-
-        $stats = [
-            'total'         => array_sum($counts->all()) ?: 0,
-            'pending'       => (int) ($counts['pending']       ?? 0),
-            'in_progress'   => (int) ($counts['in_progress']   ?? 0),
-            'under_working' => (int) ($counts['under_working'] ?? 0),
-            'solved'        => (int) ($counts['solved']        ?? 0),
-            'rejected'      => (int) ($counts['rejected']      ?? 0),
-        ];
+        $stats = ['total' => 0, 'pending' => 0, 'in_progress' => 0, 'under_working' => 0, 'solved' => 0, 'rejected' => 0];
+        try {
+            $counts = TechnicalReport::selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status');
+            $stats = [
+                'total'         => array_sum($counts->all()) ?: 0,
+                'pending'       => (int) ($counts['pending']       ?? 0),
+                'in_progress'   => (int) ($counts['in_progress']   ?? 0),
+                'under_working' => (int) ($counts['under_working'] ?? 0),
+                'solved'        => (int) ($counts['solved']        ?? 0),
+                'rejected'      => (int) ($counts['rejected']      ?? 0),
+            ];
+        } catch (\Throwable $e) {}
 
         $techStaff = User::whereIn('role', ['admin', 'staff'])->where('is_blocked', false)->get();
 
